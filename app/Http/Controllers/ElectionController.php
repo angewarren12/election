@@ -1,0 +1,811 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\Election;
+use App\Models\ElectionType;
+use App\Models\Candidate;
+use App\Models\VotingPlace;
+use App\Models\VotingOffice;
+use App\Models\VotingResult;
+use App\Models\Commune;
+use App\Models\SousPrefecture;
+
+class ElectionController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        $elections = Election::with('electionType', 'candidates')
+            ->orderBy('created_at', 'desc')
+            ->paginate(10);
+        
+        $electionTypes = ElectionType::where('is_active', true)->get();
+        
+        return view('elections.index', compact('elections', 'electionTypes'));
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
+    {
+        $electionTypes = ElectionType::where('is_active', true)->get();
+        
+        // Si c'est une requête AJAX, retourner les types d'élection
+        if (request()->ajax()) {
+            return response()->json(['electionTypes' => $electionTypes]);
+        }
+        
+        return view('elections.create', compact('electionTypes'));
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        try {
+            \Log::info('StoreElection - Données reçues:', $request->all());
+            
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'election_type_id' => 'required|exists:election_types,id',
+                'start_date' => 'required|date',
+                'end_date' => 'required|date|after:start_date',
+                'description' => 'nullable|string',
+                'status' => 'nullable|in:draft,active,completed,archived'
+            ]);
+
+            $data = $request->all();
+            $data['is_active'] = true;
+            $data['status'] = $data['status'] ?? 'draft';
+
+            \Log::info('StoreElection - Données traitées:', $data);
+
+            $election = Election::create($data);
+
+            \Log::info('StoreElection - Élection créée avec succès:', $election->toArray());
+
+            // Si c'est une requête AJAX ou si l'en-tête Accept contient application/json
+            if ($request->ajax() || $request->wantsJson() || $request->header('Accept') === 'application/json') {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Élection créée avec succès !',
+                    'election' => $election->load('electionType')
+                ]);
+            }
+
+            return redirect()->route('elections.show', $election)
+                ->with('success', 'Élection créée avec succès !');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            if ($request->ajax() || $request->wantsJson() || $request->header('Accept') === 'application/json') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Erreur de validation',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            
+            return back()->withErrors($e->errors())->withInput();
+        } catch (\Exception $e) {
+            \Log::error('StoreElection - Erreur générale:', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            if ($request->ajax() || $request->wantsJson() || $request->header('Accept') === 'application/json') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Une erreur est survenue lors de la création de l\'élection: ' . $e->getMessage()
+                ], 500);
+            }
+            
+            return back()->withErrors(['error' => 'Une erreur est survenue lors de la création de l\'élection: ' . $e->getMessage()])->withInput();
+        }
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(Election $election)
+    {
+        $election->load(['electionType', 'candidates', 'votingResults.votingOffice.votingPlace']);
+        
+        // Statistiques de l'élection
+        $totalCandidates = $election->candidates->count();
+        
+        // Nombre de lieux de vote pour cette élection
+        $totalVotingPlaces = VotingPlace::where('election_id', $election->id)->count();
+        
+        // Nombre de bureaux de vote pour cette élection
+        $totalVotingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })->count();
+        
+        // Nombre d'électeurs inscrits (via les bureaux de vote)
+        $totalRegisteredVoters = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })->sum('registered_voters');
+        
+        return view('elections.show', compact('election', 'totalCandidates', 'totalVotingPlaces', 'totalVotingOffices', 'totalRegisteredVoters'));
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(Election $election)
+    {
+        $electionTypes = ElectionType::where('is_active', true)->get();
+        return view('elections.edit', compact('election', 'electionTypes'));
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, Election $election)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'election_type_id' => 'required|exists:election_types,id',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after:start_date',
+            'status' => 'required|in:draft,active,completed,archived',
+            'description' => 'nullable|string',
+            'is_active' => 'nullable|boolean'
+        ]);
+
+        $data = $request->all();
+        $data['is_active'] = $request->has('is_active') ? true : false;
+
+        $election->update($data);
+
+        return redirect()->route('elections.show', $election)
+            ->with('success', 'Élection mise à jour avec succès !');
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Election $election)
+    {
+        $election->delete();
+        return redirect()->route('elections.index')
+            ->with('success', 'Élection supprimée avec succès !');
+    }
+
+    /**
+     * Gérer les lieux de vote pour une élection
+     */
+    public function votingPlaces(Election $election, Request $request)
+    {
+        $query = VotingPlace::where('election_id', $election->id)
+            ->with(['commune.department.region', 'commune.sousPrefecture', 'votingOffices']);
+        
+        // Filtre par commune
+        if ($request->has('commune_id') && $request->commune_id) {
+            $query->where('commune_id', $request->commune_id);
+        }
+        
+        // Filtre par sous-préfecture
+        if ($request->has('sous_prefecture_id') && $request->sous_prefecture_id) {
+            $query->whereHas('commune', function($q) use ($request) {
+                $q->where('sous_prefecture_id', $request->sous_prefecture_id);
+            });
+        }
+        
+        $votingPlaces = $query->orderBy('created_at', 'desc')->paginate(10);
+        
+        $communes = Commune::where('is_active', true)->with('department.region')->get();
+        $sousPrefectures = SousPrefecture::where('is_active', true)->with('department.region')->get();
+        
+        return view('elections.voting-places', compact('election', 'votingPlaces', 'communes', 'sousPrefectures'));
+    }
+
+    /**
+     * Gérer les bureaux de vote pour une élection
+     */
+    public function votingOffices(Election $election, Request $request)
+    {
+        $query = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        });
+        
+        // Filtrer par lieu de vote si spécifié
+        if ($request->has('voting_place_id') && $request->voting_place_id) {
+            $query->where('voting_place_id', $request->voting_place_id);
+        }
+        
+        $votingOffices = $query->with(['votingPlace.commune.department.region', 'votingPlace.commune.sousPrefecture', 'votingResults' => function($query) {
+            $query->latest()->limit(1); // Charger seulement le dernier résultat pour chaque bureau
+        }])
+        ->paginate(10);
+        
+        $votingPlaces = VotingPlace::where('election_id', $election->id)
+            ->with(['commune.department.region', 'commune.sousPrefecture'])
+            ->get();
+        
+        // Calculer les statistiques globales
+        $totalVotingOffices = $votingOffices->total();
+        
+        // Calculer le total des électeurs inscrits depuis les résultats (prendre le dernier résultat par bureau)
+        $totalRegisteredVoters = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })
+        ->select('voting_office_id', 'total_registered_voters')
+        ->orderBy('created_at', 'desc')
+        ->get()
+        ->groupBy('voting_office_id')
+        ->map(function($group) {
+            return $group->first(); // Prendre le plus récent pour chaque bureau
+        })
+        ->sum('total_registered_voters') ?? 0;
+        
+        // Calculer les bureaux avec résultats
+        $totalOfficesWithResults = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })->whereHas('votingResults')->count();
+        
+        // Calculer le total des votants depuis les résultats (prendre le dernier résultat par bureau)
+        $totalVoters = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })
+        ->select('voting_office_id', 'total_voters')
+        ->orderBy('created_at', 'desc')
+        ->get()
+        ->groupBy('voting_office_id')
+        ->map(function($group) {
+            return $group->first(); // Prendre le plus récent pour chaque bureau
+        })
+        ->sum('total_voters') ?? 0;
+        
+        // Calculer le total des votes valides depuis les résultats (prendre le dernier résultat par bureau)
+        $totalValidVotes = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })
+        ->select('voting_office_id', 'total_valid_votes')
+        ->orderBy('created_at', 'desc')
+        ->get()
+        ->groupBy('voting_office_id')
+        ->map(function($group) {
+            return $group->first(); // Prendre le plus récent pour chaque bureau
+        })
+        ->sum('total_valid_votes') ?? 0;
+        
+        return view('elections.voting-offices', compact(
+            'election', 
+            'votingOffices', 
+            'votingPlaces',
+            'totalVotingOffices',
+            'totalRegisteredVoters',
+            'totalOfficesWithResults',
+            'totalVoters',
+            'totalValidVotes'
+        ));
+    }
+
+    /**
+     * Gérer les candidats pour une élection
+     */
+    public function candidates(Election $election)
+    {
+        $candidates = $election->candidates()->paginate(10);
+        return view('elections.candidates', compact('election', 'candidates'));
+    }
+
+    /**
+     * Créer un candidat
+     */
+    public function createCandidate(Election $election)
+    {
+        return view('elections.create-candidate', compact('election'));
+    }
+
+    /**
+     * Récupérer les types d'élection pour les requêtes AJAX
+     */
+    public function getElectionTypes()
+    {
+        $electionTypes = ElectionType::where('is_active', true)->get();
+        return response()->json(['electionTypes' => $electionTypes]);
+    }
+
+    /**
+     * Récupérer un lieu de vote spécifique
+     */
+    public function showVotingPlace(VotingPlace $votingPlace)
+    {
+        try {
+            $votingPlace->load(['commune.department.region', 'commune.sousPrefecture']);
+            
+            return response()->json([
+                'success' => true,
+                'votingPlace' => $votingPlace
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la récupération du lieu de vote: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Créer un lieu de vote
+     */
+    public function storeVotingPlace(Request $request)
+    {
+        \Log::info('=== DÉBUT CRÉATION LIEU DE VOTE ===');
+        \Log::info('Request data:', $request->all());
+        \Log::info('Request headers:', $request->headers->all());
+        \Log::info('Is AJAX:', $request->ajax());
+        
+        try {
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'address' => 'required|string|max:500',
+                'election_id' => 'required|exists:elections,id',
+                'commune_id' => 'required|exists:communes,id',
+                'description' => 'nullable|string',
+                'latitude' => 'nullable|numeric|between:-90,90',
+                'longitude' => 'nullable|numeric|between:-180,180',
+                'is_active' => 'nullable|boolean'
+            ]);
+            
+            \Log::info('Validation réussie');
+
+            $data = $request->all();
+            $data['is_active'] = $request->boolean('is_active', true);
+            
+            \Log::info('Data to create:', $data);
+
+            $votingPlace = VotingPlace::create($data);
+            
+            \Log::info('Lieu de vote créé avec ID:', $votingPlace->id);
+
+            // Si c'est une requête AJAX (modal), retourner du JSON
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Lieu de vote créé avec succès !',
+                    'votingPlace' => $votingPlace->load(['commune.department.region', 'commune.sousPrefecture'])
+                ]);
+            }
+
+            // Si c'est une requête normale (page), rediriger vers la liste des lieux de vote
+            return redirect()->route('elections.voting-places', $election)
+                ->with('success', 'Lieu de vote créé avec succès !');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            \Log::error('Erreur de validation:', $e->errors());
+            
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Erreur de validation',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            
+            return redirect()->back()->withErrors($e->errors())->withInput();
+        } catch (\Exception $e) {
+            \Log::error('Erreur générale:', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Une erreur est survenue lors de la création du lieu de vote: ' . $e->getMessage()
+                ], 500);
+            }
+            
+            return redirect()->back()->with('error', 'Une erreur est survenue lors de la création du lieu de vote: ' . $e->getMessage());
+        } finally {
+            \Log::info('=== FIN CRÉATION LIEU DE VOTE ===');
+        }
+    }
+
+    /**
+     * Afficher le formulaire de création d'un bureau de vote pour un lieu de vote
+     */
+    public function createVotingOffice(Election $election, VotingPlace $votingPlace)
+    {
+        $votingPlace->load(['commune.department.region', 'commune.sousPrefecture']);
+        return view('elections.create-voting-office', compact('election', 'votingPlace'));
+    }
+
+    /**
+     * Créer un lieu de vote
+     */
+    public function createVotingPlace(Election $election)
+    {
+        $communes = Commune::where('is_active', true)->with('department.region')->get();
+        $sousPrefectures = SousPrefecture::where('is_active', true)->with('department.region')->get();
+        
+        return view('elections.create-voting-place', compact('election', 'communes', 'sousPrefectures'));
+    }
+
+    /**
+     * Modifier un lieu de vote
+     */
+    public function updateVotingPlace(Request $request, VotingPlace $votingPlace)
+    {
+        try {
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'address' => 'required|string|max:500',
+                'commune_id' => 'nullable|exists:communes,id',
+                'sous_prefecture_id' => 'nullable|exists:sous_prefectures,id',
+                'description' => 'nullable|string',
+                'is_active' => 'nullable|boolean'
+            ]);
+
+            $data = $request->all();
+            $data['is_active'] = $request->boolean('is_active');
+
+            $votingPlace->update($data);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Lieu de vote modifié avec succès !',
+                'votingPlace' => $votingPlace->load(['commune.department.region', 'commune.sousPrefecture'])
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur de validation',
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la modification du lieu de vote: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Supprimer un lieu de vote
+     */
+    public function destroyVotingPlace(VotingPlace $votingPlace)
+    {
+        try {
+            $votingPlace->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Lieu de vote supprimé avec succès !'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la suppression du lieu de vote: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Récupérer un bureau de vote spécifique
+     */
+    public function showVotingOffice(VotingOffice $votingOffice)
+    {
+        try {
+            $votingOffice->load(['votingPlace.commune.department.region', 'votingPlace.commune.sousPrefecture']);
+            
+            return response()->json([
+                'success' => true,
+                'votingOffice' => $votingOffice
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la récupération du bureau de vote: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Créer un bureau de vote
+     */
+    public function storeVotingOffice(Request $request)
+    {
+        try {
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'code' => 'nullable|string|max:50',
+                'voting_place_id' => 'required|exists:voting_places,id',
+                'max_voters' => 'nullable|integer|min:1',
+                'registered_voters' => 'nullable|integer|min:0',
+                'description' => 'nullable|string',
+                'is_active' => 'nullable|boolean'
+            ]);
+
+            $data = $request->all();
+            $data['is_active'] = $request->boolean('is_active', true);
+
+            $votingOffice = VotingOffice::create($data);
+
+            // Si c'est une requête AJAX (modal) ET qu'on n'a pas de voting_place_id spécifique, retourner du JSON
+            if ($request->ajax() && !$request->has('voting_place_id')) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Bureau de vote créé avec succès !',
+                    'votingOffice' => $votingOffice->load(['votingPlace.commune.department.region', 'votingPlace.commune.sousPrefecture'])
+                ]);
+            }
+
+            // Si c'est une requête normale (page) ou qu'on a un voting_place_id, rediriger vers la liste des bureaux de vote
+            if ($request->voting_place_id) {
+                // Redirection vers la liste filtrée par lieu de vote
+                return redirect()->route('elections.voting-offices', [
+                    'election' => $votingOffice->votingPlace->election_id,
+                    'voting_place_id' => $votingOffice->voting_place_id
+                ])->with('success', 'Bureau de vote créé avec succès !');
+            } else {
+                // Redirection vers la liste générale des bureaux de vote
+                return redirect()->route('elections.voting-offices', $votingOffice->votingPlace->election_id)
+                    ->with('success', 'Bureau de vote créé avec succès !');
+            }
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Erreur de validation',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            
+            return redirect()->back()->withErrors($e->errors())->withInput();
+        } catch (\Exception $e) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Une erreur est survenue lors de la création du bureau de vote: ' . $e->getMessage()
+                ], 500);
+            }
+            
+            return redirect()->back()->with('error', 'Une erreur est survenue lors de la création du bureau de vote: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Modifier un bureau de vote
+     */
+    public function updateVotingOffice(Request $request, VotingOffice $votingOffice)
+    {
+        try {
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'code' => 'nullable|string|max:50',
+                'voting_place_id' => 'required|exists:voting_places,id',
+                'max_voters' => 'nullable|integer|min:1',
+                'registered_voters' => 'nullable|integer|min:0',
+                'description' => 'nullable|string',
+                'is_active' => 'nullable|boolean'
+            ]);
+
+            $data = $request->all();
+            $data['is_active'] = $request->boolean('is_active');
+
+            $votingOffice->update($data);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Bureau de vote modifié avec succès !',
+                'votingOffice' => $votingOffice->load(['votingPlace.commune.department.region', 'votingPlace.commune.sousPrefecture'])
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur de validation',
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la modification du bureau de vote: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Supprimer un bureau de vote
+     */
+    public function destroyVotingOffice(VotingOffice $votingOffice)
+    {
+        try {
+            $votingOffice->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Bureau de vote supprimé avec succès !'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la suppression du bureau de vote: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Récupérer un candidat spécifique
+     */
+    public function showCandidate(Candidate $candidate)
+    {
+        try {
+            $candidate->load('election');
+            
+            // Calculer l'âge si la date de naissance est disponible
+            if ($candidate->birth_date) {
+                $candidate->age = \Carbon\Carbon::parse($candidate->birth_date)->age;
+            }
+            
+            return response()->json([
+                'success' => true,
+                'candidate' => $candidate
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la récupération du candidat: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Créer un candidat
+     */
+    public function storeCandidate(Request $request)
+    {
+        try {
+            $request->validate([
+                'first_name' => 'required|string|max:255',
+                'last_name' => 'required|string|max:255',
+                'nickname' => 'nullable|string|max:255',
+                'gender' => 'required|in:male,female',
+                'birth_date' => 'nullable|date',
+                'political_party' => 'nullable|string|max:255',
+                'phone' => 'nullable|string|max:20',
+                'email' => 'nullable|email|max:255',
+                'address' => 'nullable|string|max:500',
+                'biography' => 'nullable|string',
+                'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+                'election_id' => 'required|exists:elections,id',
+                'is_active' => 'nullable|boolean'
+            ]);
+
+            $data = $request->all();
+            $data['is_active'] = $request->boolean('is_active', true);
+
+            // Gérer le téléchargement de la photo
+            if ($request->hasFile('photo')) {
+                $photo = $request->file('photo');
+                $photoName = time() . '_' . $photo->getClientOriginalName();
+                $photo->storeAs('public/candidates', $photoName);
+                $data['photo'] = $photoName;
+            }
+
+            $candidate = Candidate::create($data);
+
+            // Si c'est une requête AJAX (modal), retourner du JSON
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Candidat créé avec succès !',
+                    'candidate' => $candidate->load('election')
+                ]);
+            }
+
+            // Si c'est une requête normale (page), rediriger vers la liste des candidats
+            return redirect()->route('elections.candidates', $request->election_id)
+                ->with('success', 'Candidat créé avec succès !');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Erreur de validation',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            
+            return redirect()->back()->withErrors($e->errors())->withInput();
+        } catch (\Exception $e) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Une erreur est survenue lors de la création du candidat: ' . $e->getMessage()
+                ], 500);
+            }
+            
+            return redirect()->back()->with('error', 'Une erreur est survenue lors de la création du candidat: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Modifier un candidat
+     */
+    public function updateCandidate(Request $request, Candidate $candidate)
+    {
+        try {
+            $request->validate([
+                'first_name' => 'required|string|max:255',
+                'last_name' => 'required|string|max:255',
+                'nickname' => 'nullable|string|max:255',
+                'gender' => 'required|in:male,female',
+                'birth_date' => 'nullable|date',
+                'political_party' => 'nullable|string|max:255',
+                'phone' => 'nullable|string|max:20',
+                'email' => 'nullable|email|max:255',
+                'address' => 'nullable|string|max:500',
+                'biography' => 'nullable|string',
+                'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+                'is_active' => 'nullable|boolean'
+            ]);
+
+            $data = $request->all();
+            $data['is_active'] = $request->boolean('is_active');
+
+            // Gérer le téléchargement de la photo
+            if ($request->hasFile('photo')) {
+                // Supprimer l'ancienne photo si elle existe
+                if ($candidate->photo && \Storage::exists('public/candidates/' . $candidate->photo)) {
+                    \Storage::delete('public/candidates/' . $candidate->photo);
+                }
+                
+                $photo = $request->file('photo');
+                $photoName = time() . '_' . $photo->getClientOriginalName();
+                $photo->storeAs('public/candidates', $photoName);
+                $data['photo'] = $photoName;
+            }
+
+            $candidate->update($data);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Candidat modifié avec succès !',
+                'candidate' => $candidate->load('election')
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur de validation',
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la modification du candidat: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Supprimer un candidat
+     */
+    public function destroyCandidate(Candidate $candidate)
+    {
+        try {
+            $candidate->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Candidat supprimé avec succès !'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la suppression du candidat: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+}
