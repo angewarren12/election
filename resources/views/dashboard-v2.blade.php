@@ -177,7 +177,7 @@
                                     </div>
                                 </a>
 
-                                <a href="{{ route('trends.admin.index') }}" class="group p-4 bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg border border-orange-200 hover:shadow-md transition-all duration-200">
+                                <a href="{{ route('realtime.index') }}" class="group p-4 bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg border border-orange-200 hover:shadow-md transition-all duration-200">
                                     <div class="flex items-center space-x-3">
                                         <div class="w-10 h-10 bg-orange-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
                                             <i class="fas fa-chart-line text-white"></i>
@@ -215,7 +215,7 @@
                                             </a>
                                         @endforeach
 
-                                        <a href="{{ route('trends.supervisor.dashboard') }}" class="group p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-lg border border-green-200 hover:shadow-md transition-all duration-200">
+                                        <a href="{{ route('counting.index') }}" class="group p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-lg border border-green-200 hover:shadow-md transition-all duration-200">
                                             <div class="flex items-center space-x-3">
                                                 <div class="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
                                                     <i class="fas fa-chart-line text-white"></i>

@@ -92,7 +92,7 @@
                     <i class="fas fa-vote-yea text-white text-sm"></i>
                 </div>
                 <div class="text-right">
-                    <p class="text-2xl font-bold text-gray-900">{{ number_format($globalTotals['valid_votes'] + $globalTotals['invalid_votes']) }}</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ number_format(($globalTotals['valid_votes'] ?? 0) + ($globalTotals['invalid_votes'] ?? 0)) }}</p>
                     <p class="text-xs text-gray-500">votants</p>
                 </div>
             </div>
@@ -111,7 +111,7 @@
                     <i class="fas fa-check-circle text-white text-sm"></i>
                 </div>
                 <div class="text-right">
-                    <p class="text-2xl font-bold text-gray-900">{{ number_format($globalTotals['valid_votes']) }}</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ number_format($globalTotals['valid_votes'] ?? 0) }}</p>
                     <p class="text-xs text-gray-500">valides</p>
                 </div>
             </div>
@@ -181,7 +181,7 @@
             
             <div class="text-center">
                 <p class="text-sm text-gray-700 mb-2">
-                    {{ number_format($globalTotals['valid_votes'] + $globalTotals['invalid_votes']) }} votants sur {{ number_format($globalTotals['total_voters']) }} inscrits
+                    {{ number_format(($globalTotals['valid_votes'] ?? 0) + ($globalTotals['invalid_votes'] ?? 0)) }} votants sur {{ number_format($globalTotals['total_voters'] ?? 0) }} inscrits
                 </p>
                 <div class="bg-blue-50 rounded-lg p-3">
                     <p class="text-xs font-medium text-blue-800">
@@ -235,7 +235,7 @@
             
             <div class="text-center">
                 <p class="text-sm text-gray-700 mb-2">
-                    {{ number_format($globalTotals['valid_votes']) }} valides sur {{ number_format($globalTotals['valid_votes'] + $globalTotals['invalid_votes']) }} votants
+                    {{ number_format($globalTotals['valid_votes'] ?? 0) }} valides sur {{ number_format(($globalTotals['valid_votes'] ?? 0) + ($globalTotals['invalid_votes'] ?? 0)) }} votants
                 </p>
                 <div class="bg-green-50 rounded-lg p-3">
                     <p class="text-xs font-medium text-green-800">
@@ -374,7 +374,7 @@
                             </div>
                         </div>
                         <div class="text-xs text-gray-500 mt-1">
-                            {{ number_format($candidateTotal['total_votes']) }} voix sur {{ number_format($globalTotals['valid_votes']) }} suffrages exprimés
+                            {{ number_format($candidateTotal['total_votes']) }} voix sur {{ number_format($globalTotals['valid_votes'] ?? 0) }} suffrages exprimés
                         </div>
                     </td>
                 </tr>
@@ -467,13 +467,13 @@
                     </td>
                     <td class="px-8 py-6 whitespace-nowrap">
                         <div class="text-2xl font-bold text-green-600">
-                            {{ number_format($officeData['totals']['valid_votes'] + $officeData['totals']['invalid_votes']) }}
+                            {{ number_format(($officeData['totals']['valid_votes'] ?? 0) + ($officeData['totals']['invalid_votes'] ?? 0)) }}
                         </div>
                         <div class="text-sm text-gray-500">votants</div>
                     </td>
                     <td class="px-8 py-6 whitespace-nowrap">
                         <div class="text-2xl font-bold text-purple-600">
-                            {{ number_format($officeData['totals']['valid_votes']) }}
+                            {{ number_format($officeData['totals']['valid_votes'] ?? 0) }}
                         </div>
                         <div class="text-sm text-gray-500">valides</div>
                     </td>
@@ -481,10 +481,10 @@
                         <div class="flex items-center">
                             <div class="w-24 bg-gray-200 rounded-full h-3 mr-3 shadow-inner">
                                 <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-3 rounded-full shadow-lg" 
-                                     style="width: {{ $officeData['totals']['participation_rate'] }}%"></div>
+                                     style="width: {{ $officeData['totals']['participation_rate'] ?? 0 }}%"></div>
                             </div>
                             <div class="text-right">
-                                <div class="text-lg font-bold text-gray-900">{{ $officeData['totals']['participation_rate'] }}%</div>
+                                <div class="text-lg font-bold text-gray-900">{{ $officeData['totals']['participation_rate'] ?? 0 }}%</div>
                                 <div class="text-xs text-gray-500">participation</div>
                             </div>
                         </div>
@@ -549,7 +549,7 @@ function exportResults(format) {
     // Créer un lien temporaire pour télécharger le fichier
     const link = document.createElement('a');
     link.href = url;
-    link.download = `resultats-{{ str_slug($election->name) }}-${new Date().toISOString().split('T')[0]}.${format}`;
+    link.download = `resultats-{{ \Illuminate\Support\Str::slug($election->name) }}-${new Date().toISOString().split('T')[0]}.${format}`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

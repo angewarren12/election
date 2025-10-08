@@ -77,14 +77,14 @@
                     
                     <!-- Tendances -->
                     @if(auth()->user()->isAdmin())
-                    <a href="{{ route('trends.admin.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                    <a href="{{ route('realtime.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                         <i class="fas fa-chart-line mr-3 text-gray-400"></i>
-                        Demandes de Tendances
+                        Monitoring Temps Réel
                     </a>
                     @else
-                    <a href="{{ route('trends.supervisor.dashboard') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                        <i class="fas fa-chart-line mr-3 text-gray-400"></i>
-                        Tendances d'Affluence
+                    <a href="{{ route('counting.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                        <i class="fas fa-calculator mr-3 text-gray-400"></i>
+                        Comptage des Votants
                     </a>
                     @endif
                     

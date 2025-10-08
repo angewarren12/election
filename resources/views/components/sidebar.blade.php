@@ -44,16 +44,10 @@
                     Analytics
                 </a>
 
-                <!-- Tendances -->
-                <a href="{{ route('trends.admin.index') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg {{ request()->routeIs('trends.admin.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50' }}">
-                    <i class="fas fa-chart-line mr-3 {{ request()->routeIs('trends.admin.*') ? 'text-blue-600' : 'text-gray-400' }}"></i>
-                    Tendances
-                </a>
-
-                <!-- Analytics des Tendances -->
-                <a href="{{ route('trends.admin.analytics') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg ml-4 {{ request()->routeIs('trends.admin.analytics') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50' }}">
-                    <i class="fas fa-chart-bar mr-3 {{ request()->routeIs('trends.admin.analytics') ? 'text-blue-600' : 'text-gray-400' }}"></i>
-                    Analytics
+                <!-- Monitoring Temps Réel -->
+                <a href="{{ route('realtime.index') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg {{ request()->routeIs('realtime.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50' }}">
+                    <i class="fas fa-chart-line mr-3 {{ request()->routeIs('realtime.*') ? 'text-blue-600' : 'text-gray-400' }}"></i>
+                    Monitoring Temps Réel
                 </a>
 
                 <!-- Gestion des Rôles -->

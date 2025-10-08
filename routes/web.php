@@ -258,32 +258,22 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/api/elections/{election}/geographic-entities/{type}/{parent_id}', [UserManagementController::class, 'getChildGeographicEntities']);
         });
 
-    // Routes pour les tendances - SYSTÈME SIMPLE
-    Route::prefix('trends')->name('trends.')->group(function () {
-        // Routes Admin
-        Route::middleware('permission:admin_only')->group(function () {
-            Route::get('/', [App\Http\Controllers\TrendController::class, 'index'])->name('admin.index');
-            Route::get('/create', [App\Http\Controllers\TrendController::class, 'create'])->name('admin.create');
-            Route::post('/', [App\Http\Controllers\TrendController::class, 'store'])->name('admin.store');
-            Route::get('/analytics', [App\Http\Controllers\TrendController::class, 'analytics'])->name('admin.analytics');
-            Route::get('/report', [App\Http\Controllers\TrendController::class, 'generateReport'])->name('admin.report');
-            Route::get('/{trendRequest}', [App\Http\Controllers\TrendController::class, 'show'])->name('admin.show');
-            Route::get('/{trendRequest}/history', [App\Http\Controllers\TrendController::class, 'showHistory'])->name('admin.history');
-            Route::get('/record/{trendRecord}/history', [App\Http\Controllers\TrendController::class, 'showRecordHistory'])->name('admin.record-history');
-            Route::post('/{trendRequest}/complete', [App\Http\Controllers\TrendController::class, 'complete'])->name('admin.complete');
-        });
-        
-        // Routes Superviseurs
-        Route::middleware('permission:view_assigned')->group(function () {
-            Route::get('/supervisor/dashboard', [App\Http\Controllers\TrendController::class, 'supervisorDashboard'])->name('supervisor.dashboard');
-            Route::get('/supervisor/record/{trendRequest}', [App\Http\Controllers\TrendController::class, 'createRecord'])->name('supervisor.create-record');
-            Route::post('/supervisor/record/{trendRequest}', [App\Http\Controllers\TrendController::class, 'storeRecord'])->name('supervisor.store-record');
-            Route::get('/supervisor/history', [App\Http\Controllers\TrendController::class, 'history'])->name('supervisor.history');
-        });
+    // Routes pour le système de comptage en temps réel
+    Route::prefix('counting')->name('counting.')->middleware('permission:view_assigned')->group(function () {
+        Route::get('/', [App\Http\Controllers\CountingController::class, 'index'])->name('index');
+        Route::post('/increment/{votingOffice}', [App\Http\Controllers\CountingController::class, 'increment'])->name('increment');
+        Route::get('/stats/{votingOffice}', [App\Http\Controllers\CountingController::class, 'getStats'])->name('stats');
+        Route::get('/supervisor-stats', [App\Http\Controllers\CountingController::class, 'getSupervisorStats'])->name('supervisor-stats');
+        Route::get('/history', [App\Http\Controllers\CountingController::class, 'history'])->name('history');
     });
 
-    // API pour les notifications temps réel
-    Route::prefix('api/trends')->group(function () {
-        Route::get('/notifications/unread', [App\Http\Controllers\TrendController::class, 'getUnreadNotifications']);
+    // Routes pour le monitoring temps réel (Admin uniquement)
+    Route::prefix('realtime')->name('realtime.')->middleware('permission:admin_only')->group(function () {
+        Route::get('/', [App\Http\Controllers\RealtimeController::class, 'index'])->name('index');
+        Route::get('/filter', [App\Http\Controllers\RealtimeController::class, 'filter'])->name('filter');
+        // API agrégats par lieu de vote (temps réel pour cards)
+        Route::get('/api/places', [App\Http\Controllers\RealtimeController::class, 'places'])->name('places');
+        Route::get('/comparison', [App\Http\Controllers\RealtimeController::class, 'getComparisonData'])->name('comparison');
+        Route::get('/export', [App\Http\Controllers\RealtimeController::class, 'export'])->name('export');
     });
 });
