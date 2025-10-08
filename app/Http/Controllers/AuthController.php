@@ -48,7 +48,7 @@ class AuthController extends Controller
             $user->update(['last_login_at' => now()]);
             $request->session()->regenerate();
 
-            return redirect()->intended(route('dashboard'));
+            return redirect()->intended(route('dashboard.v2'));
         }
 
         throw ValidationException::withMessages([
@@ -114,7 +114,7 @@ class AuthController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('dashboard')->with('success', 'Compte créé avec succès !');
+        return redirect()->route('dashboard.v2')->with('success', 'Compte créé avec succès !');
     }
 
     /**

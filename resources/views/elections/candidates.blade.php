@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Candidats - ' . $election->name)
 
@@ -105,23 +105,41 @@
 </div>
 
 <!-- Liste des candidats -->
-<div class="metro-card overflow-hidden">
+<div class="metro-card overflow-hidden" x-data="{ viewMode: 'list' }">
     <div class="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-gray-200">
         <div class="flex items-center justify-between">
             <h2 class="text-xl font-semibold text-gray-900 flex items-center">
                 <i class="fas fa-users text-blue-600 mr-3"></i>
                 Liste des candidats
             </h2>
-            <div class="text-sm text-gray-600">
-                {{ $candidates->count() }} candidat{{ $candidates->count() > 1 ? 's' : '' }}
+            <div class="flex items-center gap-4">
+                <div class="text-sm text-gray-600">
+                    {{ $candidates->count() }} candidat{{ $candidates->count() > 1 ? 's' : '' }}
+                </div>
+                <!-- Boutons de bascule de vue -->
+                <div class="flex bg-white rounded-lg p-1 shadow-sm border border-gray-200">
+                    <button @click="viewMode = 'list'" 
+                            :class="viewMode === 'list' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:text-gray-900'"
+                            class="px-3 py-1.5 rounded-md transition-all duration-200 flex items-center text-sm font-medium">
+                        <i class="fas fa-list mr-2"></i>Liste
+                    </button>
+                    <button @click="viewMode = 'grid'" 
+                            :class="viewMode === 'grid' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:text-gray-900'"
+                            class="px-3 py-1.5 rounded-md transition-all duration-200 flex items-center text-sm font-medium">
+                        <i class="fas fa-th-large mr-2"></i>Cartes
+                    </button>
+                </div>
             </div>
         </div>
     </div>
     
     @if($candidates->count() > 0)
-    <!-- Version desktop -->
-    <div class="hidden md:block overflow-x-auto">
-        <table class="w-full">
+    
+    <!-- Vue Liste -->
+    <div x-show="viewMode === 'list'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+        <!-- Version desktop -->
+        <div class="hidden md:block overflow-x-auto">
+            <table class="w-full">
             <thead class="bg-gray-50">
                 <tr>
                     <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
@@ -233,11 +251,11 @@
                                 <i class="fas fa-eye mr-1 group-hover:scale-110 transition-transform"></i>
                                 Voir
                             </button>
-                            <button onclick="editCandidate({{ $candidate->id }})" 
-                                    class="inline-flex items-center px-3 py-2 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 hover:text-indigo-700 transition-all duration-200 group">
+                            <a href="{{ route('elections.candidates.edit', [$election, $candidate]) }}" 
+                               class="inline-flex items-center px-3 py-2 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 hover:text-indigo-700 transition-all duration-200 group">
                                 <i class="fas fa-edit mr-1 group-hover:scale-110 transition-transform"></i>
                                 Modifier
-                            </button>
+                            </a>
                             <button onclick="deleteCandidate({{ $candidate->id }})" 
                                     class="inline-flex items-center px-3 py-2 text-xs font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 hover:text-red-700 transition-all duration-200 group">
                                 <i class="fas fa-trash mr-1 group-hover:scale-110 transition-transform"></i>
@@ -338,11 +356,11 @@
                                 <i class="fas fa-eye mr-1"></i>
                                 Voir
                             </button>
-                            <button onclick="editCandidate({{ $candidate->id }})" 
-                                    class="inline-flex items-center px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors">
+                            <a href="{{ route('elections.candidates.edit', [$election, $candidate]) }}" 
+                               class="inline-flex items-center px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors">
                                 <i class="fas fa-edit mr-1"></i>
                                 Modifier
-                            </button>
+                            </a>
                             <button onclick="deleteCandidate({{ $candidate->id }})" 
                                     class="inline-flex items-center px-3 py-1 text-xs font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
                                 <i class="fas fa-trash mr-1"></i>
@@ -355,6 +373,108 @@
             @endforeach
         </div>
     </div>
+    </div>
+    <!-- Fin Vue Liste -->
+    
+    <!-- Vue Cartes -->
+    <div x-show="viewMode === 'grid'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                @foreach($candidates as $candidate)
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+                    <!-- En-tête avec photo -->
+                    <div class="bg-gradient-to-r from-blue-500 to-indigo-600 px-6 py-8 text-center relative">
+                        <div class="absolute top-4 right-4">
+                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold
+                                {{ $candidate->is_active ? 'bg-green-400 text-green-900' : 'bg-red-400 text-red-900' }}">
+                                <div class="w-1.5 h-1.5 rounded-full mr-1 {{ $candidate->is_active ? 'bg-green-900' : 'bg-red-900' }}"></div>
+                                {{ $candidate->is_active ? 'Actif' : 'Inactif' }}
+                            </span>
+                        </div>
+                        <div class="flex justify-center mb-4">
+                            @if($candidate->photo)
+                                <img src="/storage/candidates/{{ $candidate->photo }}" 
+                                     alt="{{ $candidate->first_name }} {{ $candidate->last_name }}"
+                                     class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-xl">
+                            @else
+                                <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center border-4 border-white shadow-xl">
+                                    <span class="text-blue-600 font-bold text-2xl">
+                                        {{ strtoupper(substr($candidate->first_name, 0, 1) . substr($candidate->last_name, 0, 1)) }}
+                                    </span>
+                                </div>
+                            @endif
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-1">
+                            {{ $candidate->first_name }} {{ $candidate->last_name }}
+                        </h3>
+                        @if($candidate->nickname)
+                            <p class="text-blue-100 text-sm">"{{ $candidate->nickname }}"</p>
+                        @endif
+                    </div>
+                    
+                    <!-- Informations -->
+                    <div class="px-6 py-4 space-y-3">
+                        <!-- Parti politique -->
+                        <div class="flex items-center justify-center pb-3 border-b border-gray-100">
+                            <div class="w-8 h-8 bg-gradient-to-r from-red-500 to-pink-500 rounded-lg flex items-center justify-center mr-2">
+                                <i class="fas fa-flag text-white text-sm"></i>
+                            </div>
+                            <span class="text-sm font-semibold text-gray-900">{{ $candidate->political_party ?? 'Indépendant' }}</span>
+                        </div>
+                        
+                        <!-- Genre et âge -->
+                        <div class="flex items-center justify-center text-sm text-gray-600">
+                            <i class="fas fa-{{ $candidate->gender === 'male' ? 'mars' : 'venus' }} text-blue-500 mr-2"></i>
+                            {{ $candidate->gender === 'male' ? 'Homme' : 'Femme' }}
+                            @if($candidate->birth_date)
+                                <span class="mx-2">•</span>
+                                <i class="fas fa-birthday-cake text-blue-500 mr-1"></i>
+                                {{ \Carbon\Carbon::parse($candidate->birth_date)->age }} ans
+                            @endif
+                        </div>
+                        
+                        <!-- Contact -->
+                        @if($candidate->phone || $candidate->email)
+                        <div class="space-y-2 pt-2">
+                            @if($candidate->phone)
+                            <div class="flex items-center justify-center text-sm text-gray-600">
+                                <i class="fas fa-phone text-green-500 mr-2"></i>
+                                {{ $candidate->phone }}
+                            </div>
+                            @endif
+                            @if($candidate->email)
+                            <div class="flex items-center justify-center text-sm text-gray-600 truncate">
+                                <i class="fas fa-envelope text-blue-500 mr-2"></i>
+                                <span class="truncate">{{ $candidate->email }}</span>
+                            </div>
+                            @endif
+                        </div>
+                        @endif
+                    </div>
+                    
+                    <!-- Actions -->
+                    <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-center space-x-2">
+                        <button onclick="viewCandidate({{ $candidate->id }})" 
+                                class="flex-1 inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
+                            <i class="fas fa-eye mr-1"></i>
+                            Voir
+                        </button>
+                        <a href="{{ route('elections.candidates.edit', [$election, $candidate]) }}" 
+                           class="flex-1 inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors">
+                            <i class="fas fa-edit mr-1"></i>
+                            Modifier
+                        </a>
+                        <button onclick="deleteCandidate({{ $candidate->id }})" 
+                                class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+    <!-- Fin Vue Cartes -->
     
     <!-- Pagination -->
     <div class="bg-gray-50 px-6 py-4 border-t border-gray-200">

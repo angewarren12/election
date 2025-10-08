@@ -1,95 +1,93 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Dashboard - Election CI')
 @section('page-title', 'Dashboard')
 
 @section('content')
 <div class="min-h-screen">
+
+    <!-- Modal de notification temps réel pour les tendances -->
+    @if(!auth()->user()->isAdmin())
+    <div id="trendNotificationModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 hidden">
+        <div class="relative top-20 mx-auto p-5 border-2 border-red-500 w-96 shadow-2xl rounded-lg bg-white animate-pulse">
+            <div class="mt-3 text-center">
+                <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-4 animate-bounce">
+                    <i class="fas fa-bell text-red-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2" id="notificationTitle">
+                    Nouvelle Demande de Tendances
+                </h3>
+                <div class="mt-2 px-7 py-3">
+                    <p class="text-sm text-gray-600 mb-4 whitespace-pre-line" id="notificationMessage">
+                        Vous avez reçu une nouvelle demande de tendances d'affluence.
+                    </p>
+                    <div class="flex items-center justify-center space-x-4">
+                        <button id="acceptNotification" 
+                                class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition-colors duration-200 flex items-center gap-2 font-semibold shadow-lg">
+                            <i class="fas fa-check"></i>
+                            Enregistrer les Tendances
+                        </button>
+                        <button id="dismissNotification" 
+                                class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors duration-200">
+                            Plus tard
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+    <!-- User Info Section -->
+    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                    <i class="fas fa-user text-white text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900">{{ auth()->user()->name }}</h3>
+                    <p class="text-sm text-gray-600">{{ auth()->user()->getPrimaryRole() }}</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <p class="text-sm text-gray-500">Connecté depuis</p>
+                <p class="text-sm font-medium text-gray-900">{{ auth()->user()->created_at->format('d/m/Y') }}</p>
+            </div>
+        </div>
+    </div>
+    
     <!-- Hero Section -->
     <div class="gradient-bg rounded-2xl p-8 text-white">
         <div class="flex items-center justify-between">
             <div>
                 <h1 class="text-4xl font-bold mb-2">Bienvenue, {{ Auth::user()->name }} !</h1>
                 <p class="text-blue-100 text-xl">Gérez vos élections avec efficacité et transparence</p>
+                
+                @php
+                    $assignedElections = auth()->user()->getAssignedElections();
+                    $election = $assignedElections->first();
+                    $primaryRole = $election ? auth()->user()->getPrimaryRole($election->id) : null;
+                @endphp
+                
+                @if($primaryRole && !auth()->user()->isAdmin())
+                    <div class="mt-3">
+                        <p class="text-blue-200 text-sm">
+                            <i class="fas fa-shield-alt mr-2"></i>
+                            Vous supervisez : {{ auth()->user()->getAssignedZoneName($election->id) }}
+                        </p>
                     </div>
-                    <div class="hidden md:block">
+                @endif
+            </div>
+            <div class="hidden md:block">
                 <div class="w-20 h-20 bg-white bg-opacity-20 rounded-2xl flex items-center justify-center">
                     <i class="fas fa-vote-yea text-4xl text-white"></i>
                 </div>
-                        </div>
-                    </div>
-                </div>
-                
-    <!-- Stats Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-        <!-- Élections Actives -->
-        <div class="metro-card group hover:scale-105 transition-all duration-300">
-            <div class="flex items-center p-6">
-                <div class="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                            <i class="fas fa-vote-yea text-2xl text-blue-600"></i>
-                        </div>
-                <div class="ml-4 flex-1">
-                    <p class="text-sm font-medium text-gray-600">Élections Actives</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ $totalElections ?? 0 }}</p>
-                    <div class="flex items-center mt-1">
-                        <i class="fas fa-arrow-up text-green-500 text-xs mr-1"></i>
-                        <span class="text-xs text-green-600 font-medium">+12% ce mois</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        <!-- Candidats -->
-        <div class="metro-card group hover:scale-105 transition-all duration-300">
-            <div class="flex items-center p-6">
-                <div class="w-14 h-14 bg-green-100 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                    <i class="fas fa-users text-2xl text-green-600"></i>
-                        </div>
-                <div class="ml-4 flex-1">
-                    <p class="text-sm font-medium text-gray-600">Candidats</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ $totalCandidates ?? 0 }}</p>
-                    <div class="flex items-center mt-1">
-                        <i class="fas fa-arrow-up text-green-500 text-xs mr-1"></i>
-                        <span class="text-xs text-green-600 font-medium">+8% ce mois</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        <!-- Lieux de Vote -->
-        <div class="metro-card group hover:scale-105 transition-all duration-300">
-            <div class="flex items-center p-6">
-                <div class="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                    <i class="fas fa-map-marker-alt text-2xl text-purple-600"></i>
-                        </div>
-                <div class="ml-4 flex-1">
-                    <p class="text-sm font-medium text-gray-600">Lieux de Vote</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ $totalVotingPlaces ?? 0 }}</p>
-                    <div class="flex items-center mt-1">
-                        <i class="fas fa-arrow-up text-green-500 text-xs mr-1"></i>
-                        <span class="text-xs text-green-600 font-medium">+15% ce mois</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        <!-- Résultats -->
-        <div class="metro-card group hover:scale-105 transition-all duration-300">
-            <div class="flex items-center p-6">
-                <div class="w-14 h-14 bg-orange-100 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                    <i class="fas fa-chart-bar text-2xl text-orange-600"></i>
-                        </div>
-                <div class="ml-4 flex-1">
-                    <p class="text-sm font-medium text-gray-600">Résultats</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ $totalResults ?? 0 }}</p>
-                    <div class="flex items-center mt-1">
-                        <i class="fas fa-arrow-up text-green-500 text-xs mr-1"></i>
-                        <span class="text-xs text-green-600 font-medium">+22% ce mois</span>
-                        </div>
-                    </div>
-                </div>
             </div>
         </div>
+    </div>
+                
+    <!-- Stats Grid Adaptatif -->
+    <x-role-based-stats :user="auth()->user()" />
 
     <!-- Main Content Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
@@ -104,56 +102,8 @@
                 </div>
                 
                 <div class="p-6">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <a href="{{ route('elections.create') }}" 
-                           class="group flex items-center p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-xl hover:from-blue-100 hover:to-blue-200 transition-all duration-300 border border-blue-200">
-                            <div class="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                                <i class="fas fa-plus text-white text-lg"></i>
-                            </div>
-                            <div class="ml-4 flex-1">
-                                <h4 class="font-semibold text-gray-900">Nouvelle Élection</h4>
-                                <p class="text-sm text-gray-600">Créer une nouvelle élection</p>
-                            </div>
-                            <i class="fas fa-arrow-right text-blue-500 group-hover:translate-x-1 transition-transform duration-300"></i>
-                        </a>
-
-                        <a href="{{ route('hierarchy.index') }}" 
-                           class="group flex items-center p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-xl hover:from-green-100 hover:to-green-200 transition-all duration-300 border border-green-200">
-                            <div class="w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                                <i class="fas fa-sitemap text-white text-lg"></i>
-                            </div>
-                            <div class="ml-4 flex-1">
-                                <h4 class="font-semibold text-gray-900">Gérer Hiérarchie</h4>
-                                <p class="text-sm text-gray-600">Administrer la structure</p>
-                            </div>
-                            <i class="fas fa-arrow-right text-green-500 group-hover:translate-x-1 transition-transform duration-300"></i>
-                        </a>
-
-                        <a href="{{ route('elections.index') }}" 
-                           class="group flex items-center p-4 bg-gradient-to-r from-purple-50 to-purple-100 rounded-xl hover:from-purple-100 hover:to-purple-200 transition-all duration-300 border border-purple-200">
-                            <div class="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                                <i class="fas fa-vote-yea text-white text-lg"></i>
-                            </div>
-                            <div class="ml-4 flex-1">
-                                <h4 class="font-semibold text-gray-900">Voir Élections</h4>
-                                <p class="text-sm text-gray-600">Consulter les élections</p>
-                            </div>
-                            <i class="fas fa-arrow-right text-purple-500 group-hover:translate-x-1 transition-transform duration-300"></i>
-                        </a>
-
-                        <a href="{{ route('voting-results.index') }}" 
-                           class="group flex items-center p-4 bg-gradient-to-r from-orange-50 to-orange-100 rounded-xl hover:from-orange-100 hover:to-orange-200 transition-all duration-300 border border-orange-200">
-                            <div class="w-12 h-12 bg-orange-500 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                                <i class="fas fa-chart-bar text-white text-lg"></i>
-                            </div>
-                            <div class="ml-4 flex-1">
-                                <h4 class="font-semibold text-gray-900">Résultats</h4>
-                                <p class="text-sm text-gray-600">Consulter les résultats</p>
-                            </div>
-                            <i class="fas fa-arrow-right text-orange-500 group-hover:translate-x-1 transition-transform duration-300"></i>
-                        </a>
-                    </div>
-                    </div>
+                    <x-quick-actions :user="auth()->user()" />
+                </div>
                 </div>
             </div>
 
@@ -232,9 +182,14 @@
 
 @push('scripts')
 <script>
+(function() {
+    'use strict';
+    
     // Election Status Chart
-    const electionStatusCtx = document.getElementById('electionStatusChart').getContext('2d');
-    new Chart(electionStatusCtx, {
+    const electionStatusElement = document.getElementById('electionStatusChart');
+    if (electionStatusElement) {
+        const electionStatusCtx = electionStatusElement.getContext('2d');
+        new Chart(electionStatusCtx, {
         type: 'doughnut',
         data: {
             labels: ['Brouillons', 'Actives', 'Terminées', 'Archivées'],
@@ -262,11 +217,14 @@
                 }
             }
         }
-    });
+        });
+    }
 
     // Activity Chart
-    const activityCtx = document.getElementById('activityChart').getContext('2d');
-    new Chart(activityCtx, {
+    const activityElement = document.getElementById('activityChart');
+    if (activityElement) {
+        const activityCtx = activityElement.getContext('2d');
+        new Chart(activityCtx, {
         type: 'line',
         data: {
             labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun'],
@@ -301,7 +259,101 @@
                 }
             }
         }
+        });
+    }
+
+    // ===== SYSTÈME DE NOTIFICATIONS TEMPS RÉEL =====
+    @if(!auth()->user()->isAdmin())
+    const trendModal = document.getElementById('trendNotificationModal');
+    const trendAcceptBtn = document.getElementById('acceptNotification');
+    const trendDismissBtn = document.getElementById('dismissNotification');
+    let currentTrendRequestId = null;
+
+    // Fonction pour vérifier les nouvelles notifications
+    function checkForNewNotifications() {
+        fetch('/api/trends/notifications/unread', {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.notifications && data.notifications.length > 0) {
+                const notification = data.notifications[0]; // Prendre la plus récente
+                showNotificationModal(notification);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur lors de la vérification des notifications:', error);
+        });
+    }
+
+    // Fonction pour afficher le modal de notification
+    function showNotificationModal(notification) {
+        currentRequestId = notification.request_id;
+        
+        // Mettre à jour le titre avec urgence si nécessaire
+        let title = notification.title;
+        if (notification.is_urgent) {
+            title = '🚨 URGENT - ' + title;
+        }
+        
+        document.getElementById('notificationTitle').textContent = title;
+        
+        // Mettre à jour le message avec le compte à rebours
+        let message = notification.message;
+        if (notification.minutes_left > 0) {
+            message += `\n\n⏰ Temps restant: ${notification.minutes_left} minute(s) avant ${notification.target_time}`;
+        } else {
+            message += `\n\n⏰ C'est maintenant l'heure ! (${notification.target_time})`;
+        }
+        
+        document.getElementById('notificationMessage').textContent = message;
+        
+        modal.classList.remove('hidden');
+        
+        // Son de notification (plus fort si urgent)
+        try {
+            const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT');
+            audio.play().catch(() => {}); // Ignore les erreurs de lecture audio
+        } catch (e) {
+            // Ignore les erreurs audio
+        }
+    }
+
+    // Fonction pour masquer le modal
+    function hideNotificationModal() {
+        modal.classList.add('hidden');
+        currentRequestId = null;
+    }
+
+    // Événements des boutons
+    acceptBtn.addEventListener('click', function() {
+        if (currentRequestId) {
+            // Rediriger vers le formulaire d'enregistrement
+            window.location.href = `/trends/supervisor/record/${currentRequestId}`;
+        }
     });
+
+    dismissBtn.addEventListener('click', function() {
+        hideNotificationModal();
+    });
+
+    // Fermer le modal en cliquant à l'extérieur
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal) {
+            hideNotificationModal();
+        }
+    });
+
+    // Vérifier les notifications toutes les 5 secondes
+    setInterval(checkForNewNotifications, 5000);
+    
+    // Vérifier immédiatement au chargement
+    checkForNewNotifications();
+    @endif
 </script>
 @endpush
 @endsection

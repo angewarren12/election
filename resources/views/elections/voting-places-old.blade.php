@@ -426,7 +426,12 @@
                                         class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200">
                                     <option value="">Sélectionner une commune</option>
                                     @foreach($communes as $commune)
-                                        <option value="{{ $commune->id }}">{{ $commune->name }} - {{ $commune->department->name }}</option>
+                                        <option value="{{ $commune->id }}">
+                                            {{ $commune->name }}
+                                            @if($commune->sousPrefecture && $commune->sousPrefecture->department)
+                                                - {{ $commune->sousPrefecture->department->name }}
+                                            @endif
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>

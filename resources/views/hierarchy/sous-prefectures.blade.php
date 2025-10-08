@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('content')
 <div class="space-y-6">

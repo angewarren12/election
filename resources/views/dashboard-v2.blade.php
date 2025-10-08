@@ -1,0 +1,517 @@
+@extends('layouts.dashboard-v2')
+
+@section('title', 'Dashboard V2 - Election CI')
+@section('page-title', 'Dashboard V2')
+
+@section('content')
+<div class="p-6">
+    
+    <!-- Modal de notification temps réel pour les tendances (Superviseurs uniquement) -->
+    @if(!auth()->user()->isAdmin())
+    <div id="trendNotificationModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 hidden">
+        <div class="relative top-20 mx-auto p-5 border-2 border-red-500 w-96 shadow-2xl rounded-lg bg-white animate-pulse">
+            <div class="mt-3 text-center">
+                <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-4 animate-bounce">
+                    <i class="fas fa-bell text-red-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2" id="notificationTitle">
+                    Nouvelle Demande de Tendances
+                </h3>
+                <div class="mt-2 px-7 py-3">
+                    <p class="text-sm text-gray-600 mb-4 whitespace-pre-line" id="notificationMessage">
+                        Vous avez reçu une nouvelle demande de tendances d'affluence.
+                    </p>
+                    <div class="flex items-center justify-center space-x-4">
+                        <button id="acceptNotification" 
+                                class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition-colors duration-200 flex items-center gap-2 font-semibold shadow-lg">
+                            <i class="fas fa-check"></i>
+                            Enregistrer les Tendances
+                        </button>
+                        <button id="dismissNotification" 
+                                class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors duration-200">
+                            Plus tard
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto">
+        
+        <!-- Welcome Section with User Context -->
+        @include('components.user-context-banner')
+
+        <!-- Stats Grid -->
+        @php
+            $assignedElections = auth()->user()->getAssignedElections();
+            $election = $assignedElections->first();
+        @endphp
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Total Elections -->
+            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">Élections</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ auth()->user()->getAssignedElections()->count() }}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-vote-yea text-blue-600"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Voting Places -->
+            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">Lieux de Vote</p>
+                        <p class="text-2xl font-bold text-gray-900">
+                            @if(auth()->user()->isAdmin())
+                                {{ \App\Models\VotingPlace::count() }}
+                            @else
+                                {{ auth()->user()->getAssignedVotingPlaces($election->id ?? 1)->count() }}
+                            @endif
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-building text-green-600"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Voting Offices -->
+            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">Bureaux de Vote</p>
+                        <p class="text-2xl font-bold text-gray-900">
+                            @if(auth()->user()->isAdmin())
+                                {{ \App\Models\VotingOffice::count() }}
+                            @else
+                                {{ auth()->user()->getAssignedVotingOffices($election->id ?? 1)->count() }}
+                            @endif
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-door-open text-purple-600"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Candidates -->
+            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">Candidats</p>
+                        <p class="text-2xl font-bold text-gray-900">
+                            @if(auth()->user()->isAdmin())
+                                {{ \App\Models\Candidate::count() }}
+                            @else
+                                {{ \App\Models\Candidate::whereHas('election', function($q) use ($election) { $q->where('id', $election->id ?? 1); })->count() }}
+                            @endif
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-users text-orange-600"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Quick Actions -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+                    <div class="p-6 border-b border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-semibold text-gray-900">Actions Rapides</h3>
+                            <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-bolt text-blue-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            
+                            @if(auth()->user()->isAdmin())
+                                <!-- Admin Actions -->
+                                <a href="{{ route('elections.index') }}" class="group p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg border border-blue-200 hover:shadow-md transition-all duration-200">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                                            <i class="fas fa-vote-yea text-white"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900">Gérer les Élections</h4>
+                                            <p class="text-sm text-gray-600">Créer et configurer</p>
+                                        </div>
+                                    </div>
+                                </a>
+
+                                <a href="{{ route('admin.users.index') }}" class="group p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-lg border border-green-200 hover:shadow-md transition-all duration-200">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                                            <i class="fas fa-users text-white"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900">Gérer les Utilisateurs</h4>
+                                            <p class="text-sm text-gray-600">Créer et assigner</p>
+                                        </div>
+                                    </div>
+                                </a>
+
+                                <a href="{{ route('analytics.dashboard', 1) }}" class="group p-4 bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg border border-purple-200 hover:shadow-md transition-all duration-200">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                                            <i class="fas fa-chart-bar text-white"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900">Analytics</h4>
+                                            <p class="text-sm text-gray-600">Rapports et analyses</p>
+                                        </div>
+                                    </div>
+                                </a>
+
+                                <a href="{{ route('trends.admin.index') }}" class="group p-4 bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg border border-orange-200 hover:shadow-md transition-all duration-200">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-orange-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                                            <i class="fas fa-chart-line text-white"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900">Tendances</h4>
+                                            <p class="text-sm text-gray-600">Demandes d'affluence</p>
+                                        </div>
+                                    </div>
+                                </a>
+                            @else
+                                <!-- Supervisor Actions -->
+                                @if($election)
+                                    @php
+                                        $userRole = auth()->user()->getPrimaryRole($election->id);
+                                    @endphp
+
+                                    @if($userRole === 'voting_place_supervisor')
+                                        <!-- Actions pour Superviseur de Lieu de Vote -->
+                                        @php
+                                            $votingPlaces = auth()->user()->getAssignedVotingPlaces($election->id);
+                                        @endphp
+                                        
+                                        @foreach($votingPlaces->take(2) as $place)
+                                            <a href="{{ route('elections.voting-offices', $election->id) }}?voting_place_id={{ $place->id }}" class="group p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg border border-blue-200 hover:shadow-md transition-all duration-200">
+                                                <div class="flex items-center space-x-3">
+                                                    <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                                                        <i class="fas fa-building text-white"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h4 class="font-medium text-gray-900">{{ $place->name }}</h4>
+                                                        <p class="text-sm text-gray-600">Voir les bureaux</p>
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        @endforeach
+
+                                        <a href="{{ route('trends.supervisor.dashboard') }}" class="group p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-lg border border-green-200 hover:shadow-md transition-all duration-200">
+                                            <div class="flex items-center space-x-3">
+                                                <div class="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                                                    <i class="fas fa-chart-line text-white"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-medium text-gray-900">Tendances</h4>
+                                                    <p class="text-sm text-gray-600">Enregistrer l'affluence</p>
+                                                </div>
+                                            </div>
+                                        </a>
+
+                                        @if($votingPlaces->count() > 2)
+                                            <a href="{{ route('elections.voting-places', $election->id) }}" class="group p-4 bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg border border-purple-200 hover:shadow-md transition-all duration-200">
+                                                <div class="flex items-center space-x-3">
+                                                    <div class="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                                                        <i class="fas fa-list text-white"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h4 class="font-medium text-gray-900">Tous mes lieux</h4>
+                                                        <p class="text-sm text-gray-600">{{ $votingPlaces->count() }} lieu(x) de vote</p>
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        @endif
+                                    @else
+                                        <!-- Actions pour autres superviseurs -->
+                                        <a href="{{ route('elections.show', $election->id) }}" class="group p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg border border-blue-200 hover:shadow-md transition-all duration-200">
+                                            <div class="flex items-center space-x-3">
+                                                <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                                                    <i class="fas fa-eye text-white"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-medium text-gray-900">Voir l'Élection</h4>
+                                                    <p class="text-sm text-gray-600">{{ $election->name }}</p>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    @endif
+                                @endif
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+                <div class="p-6 border-b border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">Activité Récente</h3>
+                        <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-clock text-green-600"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-6">
+                    <div class="space-y-4">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></div>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">Connexion réussie</p>
+                                <p class="text-xs text-gray-500">Il y a quelques minutes</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-3">
+                            <div class="w-2 h-2 bg-green-500 rounded-full mt-2 flex-shrink-0"></div>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">Dashboard V2 chargé</p>
+                                <p class="text-xs text-gray-500">Maintenant</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-3">
+                            <div class="w-2 h-2 bg-purple-500 rounded-full mt-2 flex-shrink-0"></div>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">Interface mise à jour</p>
+                                <p class="text-xs text-gray-500">Version améliorée</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+            <!-- Election Status Chart -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+                <div class="p-6 border-b border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">Statut des Élections</h3>
+                        <div class="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-chart-pie text-indigo-600"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <div class="h-64 flex items-center justify-center">
+                        <canvas id="electionStatusChartV2"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity Timeline -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+                <div class="p-6 border-b border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">Timeline d'Activité</h3>
+                        <div class="w-8 h-8 bg-pink-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-timeline text-pink-600"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <div class="h-64 flex items-center justify-center">
+                        <canvas id="activityChartV2"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(function() {
+    'use strict';
+    
+    // Election Status Chart V2
+    const electionStatusElementV2 = document.getElementById('electionStatusChartV2');
+    if (electionStatusElementV2) {
+        const electionStatusCtxV2 = electionStatusElementV2.getContext('2d');
+        new Chart(electionStatusCtxV2, {
+            type: 'doughnut',
+            data: {
+                labels: ['Brouillons', 'Actives', 'Terminées', 'Archivées'],
+                datasets: [{
+                    data: [2, 1, 0, 0],
+                    backgroundColor: [
+                        '#94a3b8',
+                        '#3b82f6',
+                        '#10b981',
+                        '#ef4444'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Activity Chart V2
+    const activityElementV2 = document.getElementById('activityChartV2');
+    if (activityElementV2) {
+        const activityCtxV2 = activityElementV2.getContext('2d');
+        new Chart(activityCtxV2, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun'],
+                datasets: [{
+                    label: 'Élections',
+                    data: [0, 0, 0, 0, 0, 1],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ===== SYSTÈME DE NOTIFICATIONS TEMPS RÉEL V2 =====
+    @if(!auth()->user()->isAdmin())
+    const trendModalV2 = document.getElementById('trendNotificationModal');
+    const trendAcceptBtnV2 = document.getElementById('acceptNotification');
+    const trendDismissBtnV2 = document.getElementById('dismissNotification');
+    let currentTrendRequestIdV2 = null;
+
+    // Fonction pour vérifier les nouvelles notifications
+    function checkForNewNotificationsV2() {
+        fetch('/api/trends/notifications/unread', {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.notifications && data.notifications.length > 0) {
+                const notification = data.notifications[0];
+                showNotificationModalV2(notification);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur lors de la vérification des notifications:', error);
+        });
+    }
+
+    // Fonction pour afficher le modal de notification
+    function showNotificationModalV2(notification) {
+        currentTrendRequestIdV2 = notification.request_id;
+        
+        let title = notification.title;
+        if (notification.is_urgent) {
+            title = '🚨 URGENT - ' + title;
+        }
+        
+        document.getElementById('notificationTitle').textContent = title;
+        
+        let message = notification.message;
+        if (notification.minutes_left > 0) {
+            message += `\n\n⏰ Temps restant: ${notification.minutes_left} minute(s) avant ${notification.target_time}`;
+        } else {
+            message += `\n\n⏰ C'est maintenant l'heure ! (${notification.target_time})`;
+        }
+        
+        document.getElementById('notificationMessage').textContent = message;
+        
+        trendModalV2.classList.remove('hidden');
+        
+        // Son de notification
+        try {
+            const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT');
+            audio.play().catch(() => {});
+        } catch (e) {}
+    }
+
+    // Fonction pour masquer le modal
+    function hideNotificationModalV2() {
+        trendModalV2.classList.add('hidden');
+        currentTrendRequestIdV2 = null;
+    }
+
+    // Événements des boutons
+    trendAcceptBtnV2.addEventListener('click', function() {
+        if (currentTrendRequestIdV2) {
+            window.location.href = `/trends/supervisor/record/${currentTrendRequestIdV2}`;
+        }
+    });
+
+    trendDismissBtnV2.addEventListener('click', function() {
+        hideNotificationModalV2();
+    });
+
+    // Fermer le modal en cliquant à l'extérieur
+    trendModalV2.addEventListener('click', function(e) {
+        if (e.target === trendModalV2) {
+            hideNotificationModalV2();
+        }
+    });
+
+    // Vérifier les notifications toutes les 5 secondes
+    setInterval(checkForNewNotificationsV2, 5000);
+    
+    // Vérifier immédiatement au chargement
+    checkForNewNotificationsV2();
+    @endif
+})();
+</script>
+@endpush
+@endsection

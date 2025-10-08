@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Lieux de vote - ' . $election->name)
 
@@ -18,18 +18,30 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-3">
-                    <a href="{{ route('elections.show', $election) }}" 
-                       class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
-                        <i class="fas fa-arrow-left mr-2"></i>Retour à l'élection
-                    </a>
-                    <a href="{{ route('elections.voting-offices', $election) }}" 
-                       class="px-4 py-2 bg-white text-green-600 hover:bg-green-50 rounded-xl font-medium transition-all duration-200 flex items-center">
-                        <i class="fas fa-vote-yea mr-2"></i>Tous les bureaux
-                    </a>
-                    <a href="{{ route('elections.voting-places.create', $election) }}" 
-                       class="px-4 py-2 bg-white text-red-600 hover:bg-red-50 rounded-xl font-medium transition-all duration-200 flex items-center">
-                        <i class="fas fa-plus mr-2"></i>Nouveau lieu
-                    </a>
+                    @if(request('from') === 'commune' && request('commune_id'))
+                        {{-- Retour à la commune si on vient de là --}}
+                        <a href="{{ route('hierarchy.communes.show', request('commune_id')) }}" 
+                           class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                            <i class="fas fa-arrow-left mr-2"></i>Retour à la commune
+                        </a>
+                    @elseif(auth()->user()->isAdmin())
+                        <a href="{{ route('elections.show', $election) }}" 
+                           class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                            <i class="fas fa-arrow-left mr-2"></i>Retour à l'élection
+                        </a>
+                    @else
+                        <a href="{{ route('dashboard.v2') }}" 
+                           class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                            <i class="fas fa-arrow-left mr-2"></i>Retour au dashboard
+                        </a>
+                    @endif
+                    
+                    @if(auth()->user()->isAdmin())
+                        <a href="{{ route('elections.voting-places.create', $election) }}" 
+                           class="px-4 py-2 bg-white text-red-600 hover:bg-red-50 rounded-xl font-medium transition-all duration-200 flex items-center">
+                            <i class="fas fa-plus mr-2"></i>Nouveau lieu
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -95,7 +107,38 @@
     </div>
 </div>
 
-<!-- Filtres et recherche -->
+<!-- Statistiques supplémentaires -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <div class="metro-card">
+        <div class="p-6">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mr-4">
+                    <i class="fas fa-city text-purple-600 text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-gray-500">Communes avec lieux</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ $communes->count() }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="metro-card">
+        <div class="p-6">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center mr-4">
+                    <i class="fas fa-landmark text-indigo-600 text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-gray-500">Sous-préfectures avec lieux</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ $sousPrefectures->count() }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Barre de recherche rapide (pour tous les utilisateurs) -->
 <div class="metro-card mb-6">
     <div class="p-6">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -111,35 +154,90 @@
                         <option value="active">Actif</option>
                         <option value="inactive">Inactif</option>
                     </select>
+                    @if(auth()->user()->isAdmin())
                     <select class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200">
                         <option value="">Toutes les régions</option>
                         <!-- Options des régions -->
                     </select>
+                    @endif
                 </div>
             </div>
             <div class="flex gap-2">
+                @if(auth()->user()->isAdmin())
                 <button class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-all duration-200">
                     <i class="fas fa-filter mr-2"></i>Filtrer
                 </button>
                 <button class="px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition-all duration-200">
                     <i class="fas fa-download mr-2"></i>Exporter
                 </button>
+                @else
+                <button class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-all duration-200">
+                    <i class="fas fa-search mr-2"></i>Rechercher
+                </button>
+                @endif
             </div>
         </div>
     </div>
 </div>
 
-<!-- Filtres -->
+<!-- Filtres détaillés (pour les admins uniquement) -->
+@if(auth()->user()->isAdmin())
 <div class="metro-card mb-8">
     <div class="px-6 py-4 border-b border-gray-200">
         <h2 class="text-xl font-semibold text-gray-900 flex items-center">
             <i class="fas fa-filter text-red-600 mr-3"></i>
-            Filtres
+            Filtres avancés
         </h2>
+        <p class="text-sm text-gray-600 mt-2">
+            <i class="fas fa-info-circle mr-2"></i>
+            Seules les communes et sous-préfectures ayant des lieux de vote pour cette élection sont affichées.
+        </p>
     </div>
+@else
+<!-- Filtres géographiques (pour les superviseurs) -->
+<div class="metro-card mb-8">
+    <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+            <i class="fas fa-map-marker-alt text-red-600 mr-3"></i>
+            Filtres géographiques
+        </h2>
+        <p class="text-sm text-gray-600 mt-2">
+            <i class="fas fa-info-circle mr-2"></i>
+            Filtrez les lieux de vote selon votre zone d'affectation.
+        </p>
+        
+        <!-- Information sur la zone d'affectation -->
+        <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+            <div class="flex items-start">
+                <i class="fas fa-user-check text-blue-600 mr-3 mt-1"></i>
+                <div>
+                    <h4 class="text-sm font-semibold text-blue-900 mb-1">Votre zone d'affectation</h4>
+                    <p class="text-sm text-blue-700">
+                        @php
+                            $user = auth()->user();
+                            $assignedZone = $user->getAssignedZoneName($election->id);
+                        @endphp
+                        {{ $assignedZone ?: 'Aucune zone assignée' }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+@endif
     
     <div class="p-6">
         <form method="GET" action="{{ route('elections.voting-places', $election) }}" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Champs cachés pour préserver les paramètres -->
+            @if(request('voting_place_id'))
+                <input type="hidden" name="voting_place_id" value="{{ request('voting_place_id') }}">
+            @endif
+            @if(request('from'))
+                <input type="hidden" name="from" value="{{ request('from') }}">
+            @endif
+            @if(request('commune_id') && request('from') === 'commune')
+                <input type="hidden" name="commune_id" value="{{ request('commune_id') }}">
+            @endif
+            
             <!-- Filtre par commune -->
             <div>
                 <label for="commune_id" class="block text-sm font-medium text-gray-700 mb-2">
@@ -149,11 +247,23 @@
                         name="commune_id"
                         class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200">
                     <option value="">Toutes les communes</option>
-                    @foreach($communes as $commune)
-                        <option value="{{ $commune->id }}" {{ request('commune_id') == $commune->id ? 'selected' : '' }}>
-                            {{ $commune->name }} - {{ $commune->department->name }}
-                        </option>
-                    @endforeach
+                    @forelse($communes as $commune)
+                        @php
+                            $isAssigned = auth()->user()->isAdmin() || 
+                                         auth()->user()->getAssignedCommunes($election->id)->pluck('id')->contains($commune->id);
+                        @endphp
+                        @if($isAssigned)
+                            <option value="{{ $commune->id }}" {{ request('commune_id') == $commune->id ? 'selected' : '' }}>
+                                {{ $commune->name }}
+                                @if($commune->sousPrefecture && $commune->sousPrefecture->department)
+                                    - {{ $commune->sousPrefecture->department->name }}
+                                @endif
+                                ({{ $commune->votingPlaces->where('election_id', $election->id)->count() }} lieu{{ $commune->votingPlaces->where('election_id', $election->id)->count() > 1 ? 'x' : '' }})
+                            </option>
+                        @endif
+                    @empty
+                        <option value="" disabled>Aucune commune avec des lieux de vote</option>
+                    @endforelse
                 </select>
             </div>
             
@@ -166,11 +276,19 @@
                         name="sous_prefecture_id"
                         class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors duration-200">
                     <option value="">Toutes les sous-préfectures</option>
-                    @foreach($sousPrefectures as $sousPrefecture)
-                        <option value="{{ $sousPrefecture->id }}" {{ request('sous_prefecture_id') == $sousPrefecture->id ? 'selected' : '' }}>
-                            {{ $sousPrefecture->name }} - {{ $sousPrefecture->department->name }}
-                        </option>
-                    @endforeach
+                    @forelse($sousPrefectures as $sousPrefecture)
+                        @php
+                            $isAssigned = auth()->user()->isAdmin() || 
+                                         auth()->user()->getAssignedSousPrefectures($election->id)->pluck('id')->contains($sousPrefecture->id);
+                        @endphp
+                        @if($isAssigned)
+                            <option value="{{ $sousPrefecture->id }}" {{ request('sous_prefecture_id') == $sousPrefecture->id ? 'selected' : '' }}>
+                                {{ $sousPrefecture->name }} - {{ $sousPrefecture->department->name }} ({{ $sousPrefecture->votingPlaces->where('election_id', $election->id)->count() }} lieu{{ $sousPrefecture->votingPlaces->where('election_id', $election->id)->count() > 1 ? 'x' : '' }})
+                            </option>
+                        @endif
+                    @empty
+                        <option value="" disabled>Aucune sous-préfecture avec des lieux de vote</option>
+                    @endforelse
                 </select>
             </div>
             
@@ -178,7 +296,12 @@
             <div class="flex items-end space-x-2">
                 <button type="submit" 
                         class="px-4 py-3 bg-red-600 hover:bg-red-700 text-white font-medium rounded-xl transition-colors duration-200 flex items-center">
-                    <i class="fas fa-search mr-2"></i>Filtrer
+                    <i class="fas fa-search mr-2"></i>
+                    @if(auth()->user()->isAdmin())
+                        Filtrer
+                    @else
+                        Rechercher
+                    @endif
                 </button>
                 <a href="{{ route('elections.voting-places', $election) }}" 
                    class="px-4 py-3 text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors duration-200 flex items-center">
@@ -213,14 +336,20 @@
                             </span>
                             @if($place->commune)
                             <span class="flex items-center">
-                                <i class="fas fa-building mr-2"></i>
-                                {{ $place->commune->name }}, {{ $place->commune->department->name }}
+                                <i class="fas fa-city mr-2"></i>
+                                {{ $place->commune->name }}
                             </span>
                             @endif
-                            @if($place->commune->sousPrefecture)
+                            @if($place->commune && $place->commune->sousPrefecture)
                             <span class="flex items-center">
                                 <i class="fas fa-landmark mr-2"></i>
                                 {{ $place->commune->sousPrefecture->name }}
+                            </span>
+                            @endif
+                            @if($place->commune && $place->commune->sousPrefecture && $place->commune->sousPrefecture->department)
+                            <span class="flex items-center">
+                                <i class="fas fa-building mr-2"></i>
+                                {{ $place->commune->sousPrefecture->department->name }}
                             </span>
                             @endif
                         </div>
@@ -239,26 +368,33 @@
                         {{ $place->votingOffices->where('is_active', true)->count() }} bureau{{ $place->votingOffices->where('is_active', true)->count() > 1 ? 'x' : '' }}
                     </span>
                     <div class="flex gap-2">
+                        @php
+                            $hasResults = $place->votingOffices->flatMap->votingResults->count() > 0;
+                        @endphp
+                        @if($hasResults)
                         <a href="{{ route('elections.voting-place-results', [$election, $place]) }}" 
                            class="p-2 text-purple-600 hover:bg-purple-100 rounded-lg transition-colors duration-200"
                            title="Voir les résultats du lieu">
                             <i class="fas fa-chart-bar"></i>
                         </a>
+                        @endif
                         <a href="{{ route('elections.voting-offices', ['election' => $election->id, 'voting_place_id' => $place->id]) }}" 
                            class="p-2 text-green-600 hover:bg-green-100 rounded-lg transition-colors duration-200"
                            title="Voir les bureaux de vote">
                             <i class="fas fa-vote-yea"></i>
                         </a>
-                        <button onclick="editVotingPlace({{ $place->id }})" 
-                                class="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors duration-200"
-                                title="Modifier le lieu">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button onclick="deleteVotingPlace({{ $place->id }})" 
-                                class="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors duration-200"
-                                title="Supprimer le lieu">
-                            <i class="fas fa-trash"></i>
-                        </button>
+                        @if(auth()->user()->isAdmin())
+                            <button onclick="editVotingPlace({{ $place->id }})" 
+                                    class="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors duration-200"
+                                    title="Modifier le lieu">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteVotingPlace({{ $place->id }})" 
+                                    class="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors duration-200"
+                                    title="Supprimer le lieu">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -363,7 +499,12 @@
                                         class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200">
                                     <option value="">Sélectionner une commune</option>
                                     @foreach($communes as $commune)
-                                        <option value="{{ $commune->id }}">{{ $commune->name }} - {{ $commune->department->name }}</option>
+                                        <option value="{{ $commune->id }}">
+                                            {{ $commune->name }}
+                                            @if($commune->sousPrefecture && $commune->sousPrefecture->department)
+                                                - {{ $commune->sousPrefecture->department->name }}
+                                            @endif
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>

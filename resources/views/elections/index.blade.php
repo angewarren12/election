@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Gestion des Élections - Election CI')
 @section('page-title', 'Gestion des Élections')
@@ -11,12 +11,14 @@
             <h1 class="text-3xl font-bold text-gray-900">Gestion des Élections</h1>
             <p class="mt-2 text-gray-600">Administration des élections et configuration des lieux de vote</p>
         </div>
+        @if(auth()->user()->isAdmin())
         <div class="mt-4 sm:mt-0">
             <button onclick="openElectionCreateModal()" 
                     class="btn-primary text-white font-bold py-3 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300">
                 <i class="fas fa-plus mr-2"></i>Nouvelle Élection
             </button>
         </div>
+        @endif
     </div>
 
     <!-- Elections Grid -->
@@ -51,6 +53,7 @@
                                class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                 <i class="fas fa-eye mr-3 text-blue-500"></i>Voir détails
                             </a>
+                            @if(auth()->user()->isAdmin())
                             <a href="{{ route('elections.edit', $election) }}" 
                                class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                 <i class="fas fa-edit mr-3 text-indigo-500"></i>Modifier
@@ -59,6 +62,7 @@
                                     class="flex items-center w-full px-4 py-2 text-sm text-red-700 hover:bg-red-50">
                                 <i class="fas fa-trash mr-3 text-red-500"></i>Supprimer
                             </button>
+                            @endif
                         </div>
                     </div>
                 </div>

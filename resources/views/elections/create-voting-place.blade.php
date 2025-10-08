@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Créer un lieu de vote')
 
@@ -123,7 +123,10 @@
                             <option value="">Sélectionner une commune</option>
                             @foreach($communes as $commune)
                                 <option value="{{ $commune->id }}" {{ old('commune_id') == $commune->id ? 'selected' : '' }}>
-                                    {{ $commune->name }} - {{ $commune->department->name }}
+                                    {{ $commune->name }}
+                                    @if($commune->sousPrefecture && $commune->sousPrefecture->department)
+                                        - {{ $commune->sousPrefecture->department->name }}
+                                    @endif
                                 </option>
                             @endforeach
                         </select>

@@ -77,42 +77,217 @@
             box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
         }
         
-        .stat-card {
-            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
-            border-left: 4px solid;
-            transition: all 0.3s ease;
-            border-radius: 1rem;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        }
-        
-        .stat-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-        }
-        
-        .stat-card.blue { border-left-color: #3b82f6; }
-        .stat-card.green { border-left-color: #10b981; }
-        .stat-card.purple { border-left-color: #8b5cf6; }
-        .stat-card.orange { border-left-color: #f59e0b; }
-        .stat-card.red { border-left-color: #ef4444; }
-        .stat-card.indigo { border-left-color: #6366f1; }
-        
-        /* Fix alignment issues */
-        .grid {
-            display: grid;
-            gap: 1.5rem;
-        }
-        
-        .grid-cols-1 {
-            grid-template-columns: repeat(1, minmax(0, 1fr));
-        }
-        
-        @media (min-width: 768px) {
-            .md\:grid-cols-2 {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+        /* Animations personnalisées */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
             }
         }
         
+        .animate-fade-in-up {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        /* Styles pour les modals */
+        .modal-backdrop {
+            backdrop-filter: blur(4px);
+        }
+        
+        /* Styles pour les notifications */
+        .notification {
+            animation: slideInRight 0.3s ease-out;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body class="h-full bg-gray-50">
+    <div class="flex h-full">
+        <!-- Sidebar - Visible seulement pour les admins -->
+        @if(auth()->user()->isAdmin())
+            @include('components.sidebar')
+        @endif
+        
+        <!-- Contenu principal -->
+        <div class="flex-1 flex flex-col overflow-hidden {{ auth()->user()->isAdmin() ? 'lg:ml-0' : '' }}">
+            <!-- Top Navigation -->
+            @include('components.top-navbar')
+            
+            <!-- Contenu de la page -->
+            <main class="flex-1 overflow-y-auto bg-gray-50">
+                <div class="py-6 px-6 lg:px-8">
+                    @yield('content')
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Notifications -->
+    @if(session('success'))
+    <div class="fixed top-4 right-4 z-50 notification">
+        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg shadow-lg">
+            <div class="flex items-center">
+                <i class="fas fa-check-circle mr-2"></i>
+                {{ session('success') }}
+            </div>
+        </div>
+    </div>
+    @endif
+
+    @if(session('error'))
+    <div class="fixed top-4 right-4 z-50 notification">
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg shadow-lg">
+            <div class="flex items-center">
+                <i class="fas fa-exclamation-circle mr-2"></i>
+                {{ session('error') }}
+            </div>
+        </div>
+    </div>
+    @endif
+
+    @if(session('warning'))
+    <div class="fixed top-4 right-4 z-50 notification">
+        <div class="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded-lg shadow-lg">
+            <div class="flex items-center">
+                <i class="fas fa-exclamation-triangle mr-2"></i>
+                {{ session('warning') }}
+            </div>
+        </div>
+    </div>
+    @endif
+
+    <!-- JavaScript -->
+    <script>
+        // Gestion de la sidebar
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebar = document.getElementById('sidebar');
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const mobileMenuButton = document.getElementById('mobileMenuButton');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+
+            // Toggle sidebar sur mobile
+            function toggleSidebar() {
+                if (sidebar) {
+                    sidebar.classList.toggle('-translate-x-full');
+                }
+                if (sidebarOverlay) {
+                    sidebarOverlay.classList.toggle('hidden');
+                }
+            }
+
+            // Événements
+            if (mobileMenuButton) {
+                mobileMenuButton.addEventListener('click', toggleSidebar);
+            }
+            
+            if (sidebarToggle) {
+                sidebarToggle.addEventListener('click', toggleSidebar);
+            }
+            
+            if (sidebarOverlay) {
+                sidebarOverlay.addEventListener('click', toggleSidebar);
+            }
+
+            // Fermer la sidebar sur mobile quand on clique sur un lien
+            if (sidebar) {
+                const sidebarLinks = sidebar.querySelectorAll('a');
+                sidebarLinks.forEach(link => {
+                    link.addEventListener('click', () => {
+                        if (window.innerWidth < 1024) {
+                            toggleSidebar();
+                        }
+                    });
+                });
+            }
+
+            // Gestion des modals utilisateur
+            const userModal = document.getElementById('userModal');
+            const closeUserModal = document.getElementById('closeUserModal');
+            const cancelUserModal = document.getElementById('cancelUserModal');
+            const userModalOverlay = document.getElementById('userModalOverlay');
+
+            function closeModal() {
+                const userModal = document.getElementById('userManagementModal');
+                if (userModal) {
+                    userModal.classList.add('hidden');
+                    document.body.classList.remove('overflow-hidden');
+                }
+            }
+
+            function openModal(title, content, action = 'create') {
+                document.getElementById('userModalTitle').textContent = title;
+                document.getElementById('userModalContent').innerHTML = content;
+                document.getElementById('saveButtonText').textContent = action === 'create' ? 'Créer' : 'Modifier';
+                document.getElementById('userForm').action = action === 'create' ? '/admin/users' : '';
+                userModal.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+            }
+
+            // Événements pour fermer le modal
+            if (closeUserModal) {
+                closeUserModal.addEventListener('click', closeModal);
+            }
+            
+            if (cancelUserModal) {
+                cancelUserModal.addEventListener('click', closeModal);
+            }
+            
+            if (userModalOverlay) {
+                userModalOverlay.addEventListener('click', closeModal);
+            }
+
+            // Fermer les notifications après 5 secondes
+            const notifications = document.querySelectorAll('.notification');
+            notifications.forEach(notification => {
+                setTimeout(() => {
+                    notification.style.animation = 'slideOutRight 0.3s ease-in';
+                    setTimeout(() => {
+                        notification.remove();
+                    }, 300);
+                }, 5000);
+            });
+
+            // Exposer les fonctions globalement
+            window.openUserModal = openModal;
+            window.closeUserModal = closeModal;
+        });
+
+        // Animation pour fermer les notifications
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideOutRight {
+                from {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+                to {
+                    transform: translateX(100%);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+
+    @stack('scripts')
+</body>
+</html>
+
         @media (min-width: 1024px) {
             .lg\:grid-cols-3 {
                 grid-template-columns: repeat(3, minmax(0, 1fr));

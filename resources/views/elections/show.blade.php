@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', $election->name . ' - Election CI')
 
@@ -40,14 +40,23 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-3">
-                    <a href="{{ route('elections.index') }}" 
-                       class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
-                        <i class="fas fa-arrow-left mr-2"></i>Retour
-                    </a>
-                    <a href="{{ route('elections.edit', $election) }}" 
-                       class="px-4 py-2 bg-white text-blue-600 hover:bg-blue-50 rounded-xl font-medium transition-all duration-200 flex items-center">
-                        <i class="fas fa-edit mr-2"></i>Modifier
-                    </a>
+                    @if(auth()->user()->isAdmin())
+                        <a href="{{ route('elections.index') }}" 
+                           class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                            <i class="fas fa-arrow-left mr-2"></i>Retour aux élections
+                        </a>
+                    @else
+                        <a href="{{ route('dashboard.v2') }}" 
+                           class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                            <i class="fas fa-arrow-left mr-2"></i>Retour au dashboard
+                        </a>
+                    @endif
+                    @if(auth()->user()->isAdmin())
+                        <a href="{{ route('elections.edit', $election) }}" 
+                           class="px-4 py-2 bg-white text-blue-600 hover:bg-blue-50 rounded-xl font-medium transition-all duration-200 flex items-center">
+                            <i class="fas fa-edit mr-2"></i>Modifier
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Détails de la Sous-Préfecture - ' . $sousPrefecture->name)
 

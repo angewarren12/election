@@ -30,18 +30,19 @@ class Department extends Model
     }
 
     /**
-     * Get the communes for this department.
-     */
-    public function communes()
-    {
-        return $this->hasMany(Commune::class);
-    }
-
-    /**
      * Get the sous prefectures for this department.
      */
     public function sousPrefectures()
     {
         return $this->hasMany(SousPrefecture::class);
+    }
+
+    /**
+     * Get all communes for this department through sous-prefectures.
+     * Note: Les communes appartiennent aux sous-préfectures, pas directement aux départements.
+     */
+    public function communes()
+    {
+        return $this->hasManyThrough(Commune::class, SousPrefecture::class);
     }
 }

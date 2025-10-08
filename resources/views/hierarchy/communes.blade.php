@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Gestion des Communes - Election CI')
 @section('page-title', 'Gestion des Communes')
@@ -90,10 +90,19 @@
 
             <!-- Commune Info -->
             <div class="space-y-3 mb-4">
+                @if($commune->sousPrefecture)
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-landmark mr-2 text-orange-500"></i>
+                    <span>{{ $commune->sousPrefecture->name }}</span>
+                </div>
+                @endif
+                
+                @if($commune->sousPrefecture && $commune->sousPrefecture->department)
                 <div class="flex items-center text-sm text-gray-600">
                     <i class="fas fa-building mr-2 text-blue-500"></i>
-                    <span>{{ $commune->department->name }}</span>
+                    <span>{{ $commune->sousPrefecture->department->name }}</span>
                 </div>
+                @endif
                 
                 <div class="flex items-center text-sm text-gray-600">
                     <i class="fas fa-map-marker-alt mr-2 text-green-500"></i>

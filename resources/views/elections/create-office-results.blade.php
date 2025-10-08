@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Saisie des résultats - ' . $election->name)
 
@@ -20,7 +20,7 @@
                     </div>
                 </div>
                 <div class="flex gap-4">
-                    <a href="{{ route('elections.show', $election) }}" 
+                    <a href="{{ route('elections.voting-offices', $election) }}" 
                        class="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg transition-colors">
                         <i class="fas fa-arrow-left mr-2"></i>Retour aux bureaux
                     </a>

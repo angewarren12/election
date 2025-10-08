@@ -115,23 +115,113 @@ class ElectionController extends Controller
      */
     public function show(Election $election)
     {
+        $user = auth()->user();
         $election->load(['electionType', 'candidates', 'votingResults.votingOffice.votingPlace']);
         
-        // Statistiques de l'élection
+        // Statistiques conditionnelles selon le rôle
+        if ($user->isAdmin()) {
+            // Statistiques globales pour l'admin
         $totalCandidates = $election->candidates->count();
-        
-        // Nombre de lieux de vote pour cette élection
         $totalVotingPlaces = VotingPlace::where('election_id', $election->id)->count();
-        
-        // Nombre de bureaux de vote pour cette élection
         $totalVotingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
             $query->where('election_id', $election->id);
         })->count();
-        
-        // Nombre d'électeurs inscrits (via les bureaux de vote)
+            $totalRegisteredVoters = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
+                $query->where('election_id', $election->id);
+            })->sum('registered_voters');
+        } else {
+            // Statistiques filtrées selon le rôle du superviseur
+            $primaryRole = $user->getPrimaryRole($election->id);
+            
+            if (!$primaryRole) {
+                abort(403, 'Aucun rôle actif pour cette élection.');
+            }
+            
+            // Récupérer les entités assignées selon le rôle
+            switch ($primaryRole) {
+                case 'region_supervisor':
+                    $assignedRegions = $user->getAssignedRegions($election->id);
+                    $totalVotingPlaces = VotingPlace::where('election_id', $election->id)
+                        ->whereIn('commune_id', function($query) use ($assignedRegions) {
+                            $query->select('id')
+                                ->from('communes')
+                                ->whereIn('department_id', function($subQuery) use ($assignedRegions) {
+                                    $subQuery->select('id')
+                                        ->from('departments')
+                                        ->whereIn('region_id', $assignedRegions->pluck('id'));
+                                });
+                        })->count();
+                    $totalVotingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($election, $assignedRegions) {
+                        $query->where('election_id', $election->id)
+                            ->whereIn('commune_id', function($subQuery) use ($assignedRegions) {
+                                $subQuery->select('id')
+                                    ->from('communes')
+                                    ->whereIn('department_id', function($subSubQuery) use ($assignedRegions) {
+                                        $subSubQuery->select('id')
+                                            ->from('departments')
+                                            ->whereIn('region_id', $assignedRegions->pluck('id'));
+                                    });
+                            });
+                    })->count();
+                    break;
+                    
+                case 'department_supervisor':
+                    $assignedDepartments = $user->getAssignedDepartments($election->id);
+                    $totalVotingPlaces = VotingPlace::where('election_id', $election->id)
+                        ->whereIn('commune_id', function($query) use ($assignedDepartments) {
+                            $query->select('id')
+                                ->from('communes')
+                                ->whereIn('department_id', $assignedDepartments->pluck('id'));
+                        })->count();
+                    $totalVotingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($election, $assignedDepartments) {
+                        $query->where('election_id', $election->id)
+                            ->whereIn('commune_id', function($subQuery) use ($assignedDepartments) {
+                                $subQuery->select('id')
+                                    ->from('communes')
+                                    ->whereIn('department_id', $assignedDepartments->pluck('id'));
+                            });
+                    })->count();
+                    break;
+                    
+                case 'commune_supervisor':
+                    $assignedCommunes = $user->getAssignedCommunes($election->id);
+                    $totalVotingPlaces = VotingPlace::where('election_id', $election->id)
+                        ->whereIn('commune_id', $assignedCommunes->pluck('id'))->count();
+                    $totalVotingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($election, $assignedCommunes) {
+                        $query->where('election_id', $election->id)
+                            ->whereIn('commune_id', $assignedCommunes->pluck('id'));
+                    })->count();
+                    break;
+                    
+                case 'voting_place_supervisor':
+                    $assignedVotingPlaces = $user->getAssignedVotingPlaces($election->id);
+                    $totalVotingPlaces = $assignedVotingPlaces->count();
+                    $totalVotingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($election, $assignedVotingPlaces) {
+                        $query->where('election_id', $election->id)
+                            ->whereIn('id', $assignedVotingPlaces->pluck('id'));
+                    })->count();
+                    break;
+                    
+                case 'voting_office_supervisor':
+                    $assignedVotingOffices = $user->getAssignedVotingOffices($election->id);
+                    $totalVotingPlaces = VotingPlace::where('election_id', $election->id)
+                        ->whereHas('votingOffices', function($query) use ($assignedVotingOffices) {
+                            $query->whereIn('id', $assignedVotingOffices->pluck('id'));
+                        })->count();
+                    $totalVotingOffices = $assignedVotingOffices->count();
+                    break;
+                    
+                default:
+                    $totalVotingPlaces = 0;
+                    $totalVotingOffices = 0;
+            }
+            
+            // Pour les superviseurs, on affiche tous les candidats de l'élection
+            $totalCandidates = $election->candidates->count();
         $totalRegisteredVoters = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
             $query->where('election_id', $election->id);
         })->sum('registered_voters');
+        }
         
         return view('elections.show', compact('election', 'totalCandidates', 'totalVotingPlaces', 'totalVotingOffices', 'totalRegisteredVoters'));
     }
@@ -184,8 +274,19 @@ class ElectionController extends Controller
      */
     public function votingPlaces(Election $election, Request $request)
     {
+        $user = auth()->user();
         $query = VotingPlace::where('election_id', $election->id)
-            ->with(['commune.department.region', 'commune.sousPrefecture', 'votingOffices']);
+            ->with(['commune.sousPrefecture.department.region', 'votingOffices.votingResults']);
+        
+        // Filtrage selon le rôle de l'utilisateur
+        if (!$user->isAdmin()) {
+            $query = $this->filterVotingPlacesByUserRole($query, $user, $election->id);
+        }
+        
+        // Filtre par lieu de vote spécifique (quand on vient de la page commune)
+        if ($request->has('voting_place_id') && $request->voting_place_id) {
+            $query->where('id', $request->voting_place_id);
+        }
         
         // Filtre par commune
         if ($request->has('commune_id') && $request->commune_id) {
@@ -199,10 +300,29 @@ class ElectionController extends Controller
             });
         }
         
-        $votingPlaces = $query->orderBy('created_at', 'desc')->paginate(10);
+        $votingPlaces = $query->orderBy('created_at', 'desc')->paginate(10)->appends($request->except('page'));
         
-        $communes = Commune::where('is_active', true)->with('department.region')->get();
-        $sousPrefectures = SousPrefecture::where('is_active', true)->with('department.region')->get();
+        // Récupérer seulement les communes qui ont des lieux de vote pour cette élection
+        $communes = Commune::whereHas('votingPlaces', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })
+        ->where('is_active', true)
+        ->with(['department.region', 'votingPlaces' => function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        }])
+        ->orderBy('name')
+        ->get();
+        
+        // Récupérer seulement les sous-préfectures qui ont des lieux de vote pour cette élection
+        $sousPrefectures = SousPrefecture::whereHas('communes.votingPlaces', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })
+        ->where('is_active', true)
+        ->with(['department.region', 'votingPlaces' => function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        }])
+        ->orderBy('name')
+        ->get();
         
         return view('elections.voting-places', compact('election', 'votingPlaces', 'communes', 'sousPrefectures'));
     }
@@ -212,31 +332,38 @@ class ElectionController extends Controller
      */
     public function votingOffices(Election $election, Request $request)
     {
+        $user = auth()->user();
         $query = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
             $query->where('election_id', $election->id);
         });
+        
+        // Filtrage selon le rôle de l'utilisateur
+        if (!$user->isAdmin()) {
+            $query = $this->filterVotingOfficesByUserRole($query, $user, $election->id);
+        }
         
         // Filtrer par lieu de vote si spécifié
         if ($request->has('voting_place_id') && $request->voting_place_id) {
             $query->where('voting_place_id', $request->voting_place_id);
         }
         
-        $votingOffices = $query->with(['votingPlace.commune.department.region', 'votingPlace.commune.sousPrefecture', 'votingResults' => function($query) {
+        $votingOffices = $query->with(['votingPlace.commune.sousPrefecture.department.region', 'votingResults' => function($query) {
             $query->latest()->limit(1); // Charger seulement le dernier résultat pour chaque bureau
         }])
         ->paginate(10);
         
         $votingPlaces = VotingPlace::where('election_id', $election->id)
-            ->with(['commune.department.region', 'commune.sousPrefecture'])
+            ->with(['commune.sousPrefecture.department.region'])
             ->get();
         
-        // Calculer les statistiques globales
+        // Calculer les statistiques basées sur les bureaux filtrés par rôle
         $totalVotingOffices = $votingOffices->total();
         
+        // Récupérer les IDs des bureaux accessibles pour calculer les statistiques
+        $accessibleOfficeIds = $votingOffices->pluck('id');
+        
         // Calculer le total des électeurs inscrits depuis les résultats (prendre le dernier résultat par bureau)
-        $totalRegisteredVoters = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($election) {
-            $query->where('election_id', $election->id);
-        })
+        $totalRegisteredVoters = VotingResult::whereIn('voting_office_id', $accessibleOfficeIds)
         ->select('voting_office_id', 'total_registered_voters')
         ->orderBy('created_at', 'desc')
         ->get()
@@ -246,15 +373,12 @@ class ElectionController extends Controller
         })
         ->sum('total_registered_voters') ?? 0;
         
-        // Calculer les bureaux avec résultats
-        $totalOfficesWithResults = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
-            $query->where('election_id', $election->id);
-        })->whereHas('votingResults')->count();
+        // Calculer les bureaux avec résultats parmi les bureaux accessibles
+        $totalOfficesWithResults = VotingOffice::whereIn('id', $accessibleOfficeIds)
+        ->whereHas('votingResults')->count();
         
         // Calculer le total des votants depuis les résultats (prendre le dernier résultat par bureau)
-        $totalVoters = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($election) {
-            $query->where('election_id', $election->id);
-        })
+        $totalVoters = VotingResult::whereIn('voting_office_id', $accessibleOfficeIds)
         ->select('voting_office_id', 'total_voters')
         ->orderBy('created_at', 'desc')
         ->get()
@@ -265,9 +389,7 @@ class ElectionController extends Controller
         ->sum('total_voters') ?? 0;
         
         // Calculer le total des votes valides depuis les résultats (prendre le dernier résultat par bureau)
-        $totalValidVotes = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($election) {
-            $query->where('election_id', $election->id);
-        })
+        $totalValidVotes = VotingResult::whereIn('voting_office_id', $accessibleOfficeIds)
         ->select('voting_office_id', 'total_valid_votes')
         ->orderBy('created_at', 'desc')
         ->get()
@@ -294,7 +416,7 @@ class ElectionController extends Controller
      */
     public function candidates(Election $election)
     {
-        $candidates = $election->candidates()->paginate(10);
+        $candidates = $election->candidates()->with(['election.electionType', 'votingOffice'])->paginate(10);
         return view('elections.candidates', compact('election', 'candidates'));
     }
 
@@ -321,7 +443,7 @@ class ElectionController extends Controller
     public function showVotingPlace(VotingPlace $votingPlace)
     {
         try {
-            $votingPlace->load(['commune.department.region', 'commune.sousPrefecture']);
+            $votingPlace->load(['commune.sousPrefecture.department.region']);
             
             return response()->json([
                 'success' => true,
@@ -373,7 +495,7 @@ class ElectionController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Lieu de vote créé avec succès !',
-                    'votingPlace' => $votingPlace->load(['commune.department.region', 'commune.sousPrefecture'])
+                    'votingPlace' => $votingPlace->load(['commune.sousPrefecture.department.region'])
                 ]);
             }
 
@@ -418,7 +540,7 @@ class ElectionController extends Controller
      */
     public function createVotingOffice(Election $election, VotingPlace $votingPlace)
     {
-        $votingPlace->load(['commune.department.region', 'commune.sousPrefecture']);
+        $votingPlace->load(['commune.sousPrefecture.department.region']);
         return view('elections.create-voting-office', compact('election', 'votingPlace'));
     }
 
@@ -427,7 +549,7 @@ class ElectionController extends Controller
      */
     public function createVotingPlace(Election $election)
     {
-        $communes = Commune::where('is_active', true)->with('department.region')->get();
+        $communes = Commune::where('is_active', true)->with('sousPrefecture.department.region')->get();
         $sousPrefectures = SousPrefecture::where('is_active', true)->with('department.region')->get();
         
         return view('elections.create-voting-place', compact('election', 'communes', 'sousPrefectures'));
@@ -456,7 +578,7 @@ class ElectionController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Lieu de vote modifié avec succès !',
-                'votingPlace' => $votingPlace->load(['commune.department.region', 'commune.sousPrefecture'])
+                'votingPlace' => $votingPlace->load(['commune.sousPrefecture.department.region'])
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
@@ -498,7 +620,7 @@ class ElectionController extends Controller
     public function showVotingOffice(VotingOffice $votingOffice)
     {
         try {
-            $votingOffice->load(['votingPlace.commune.department.region', 'votingPlace.commune.sousPrefecture']);
+            $votingOffice->load(['votingPlace.commune.sousPrefecture.department.region']);
             
             return response()->json([
                 'success' => true,
@@ -538,7 +660,7 @@ class ElectionController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Bureau de vote créé avec succès !',
-                    'votingOffice' => $votingOffice->load(['votingPlace.commune.department.region', 'votingPlace.commune.sousPrefecture'])
+                    'votingOffice' => $votingOffice->load(['votingPlace.commune.sousPrefecture.department.region'])
                 ]);
             }
 
@@ -601,7 +723,7 @@ class ElectionController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Bureau de vote modifié avec succès !',
-                'votingOffice' => $votingOffice->load(['votingPlace.commune.department.region', 'votingPlace.commune.sousPrefecture'])
+                'votingOffice' => $votingOffice->load(['votingPlace.commune.sousPrefecture.department.region'])
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
@@ -643,7 +765,7 @@ class ElectionController extends Controller
     public function showCandidate(Candidate $candidate)
     {
         try {
-            $candidate->load('election');
+            $candidate->load(['election.electionType', 'votingOffice']);
             
             // Calculer l'âge si la date de naissance est disponible
             if ($candidate->birth_date) {
@@ -732,9 +854,22 @@ class ElectionController extends Controller
     }
 
     /**
+     * Afficher le formulaire d'édition d'un candidat
+     */
+    public function editCandidate(Election $election, Candidate $candidate)
+    {
+        // Vérifier que le candidat appartient à cette élection
+        if ($candidate->election_id !== $election->id) {
+            abort(404);
+        }
+
+        return view('elections.edit-candidate', compact('election', 'candidate'));
+    }
+
+    /**
      * Modifier un candidat
      */
-    public function updateCandidate(Request $request, Candidate $candidate)
+    public function updateCandidate(Request $request, Election $election, Candidate $candidate)
     {
         try {
             $request->validate([
@@ -770,22 +905,37 @@ class ElectionController extends Controller
 
             $candidate->update($data);
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Candidat modifié avec succès !',
-                'candidate' => $candidate->load('election')
-            ]);
+            // Si c'est une requête AJAX (modal), retourner du JSON
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Candidat modifié avec succès !',
+                    'candidate' => $candidate->load('election')
+                ]);
+            }
+
+            // Si c'est une requête normale (page), rediriger vers la liste des candidats
+            return redirect()->route('elections.candidates', $candidate->election_id)
+                ->with('success', 'Candidat modifié avec succès !');
         } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Erreur de validation',
-                'errors' => $e->errors()
-            ], 422);
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Erreur de validation',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            
+            return redirect()->back()->withErrors($e->errors())->withInput();
         } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Une erreur est survenue lors de la modification du candidat: ' . $e->getMessage()
-            ], 500);
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Une erreur est survenue lors de la modification du candidat: ' . $e->getMessage()
+                ], 500);
+            }
+            
+            return redirect()->back()->with('error', 'Une erreur est survenue lors de la modification du candidat: ' . $e->getMessage());
         }
     }
 
@@ -806,6 +956,94 @@ class ElectionController extends Controller
                 'success' => false,
                 'message' => 'Une erreur est survenue lors de la suppression du candidat: ' . $e->getMessage()
             ], 500);
+        }
+    }
+
+    /**
+     * Filtrer les lieux de vote selon le rôle de l'utilisateur
+     */
+    private function filterVotingPlacesByUserRole($query, $user, $electionId)
+    {
+        $primaryRole = $user->getPrimaryRole($electionId);
+        
+        if (!$primaryRole) {
+            // Aucun rôle actif, ne rien afficher
+            return $query->whereRaw('1 = 0');
+        }
+
+        switch ($primaryRole) {
+            case 'region_supervisor':
+                $regionIds = $user->getAssignedRegions($electionId)->pluck('id');
+                return $query->whereHas('commune.department', function($q) use ($regionIds) {
+                    $q->whereIn('region_id', $regionIds);
+                });
+
+            case 'department_supervisor':
+                $departmentIds = $user->getAssignedDepartments($electionId)->pluck('id');
+                return $query->whereHas('commune', function($q) use ($departmentIds) {
+                    $q->whereIn('department_id', $departmentIds);
+                });
+
+            case 'commune_supervisor':
+                $communeIds = $user->getAssignedCommunes($electionId)->pluck('id');
+                return $query->whereIn('commune_id', $communeIds);
+
+            case 'voting_place_supervisor':
+                $votingPlaceIds = $user->getAssignedVotingPlaces($electionId)->pluck('id');
+                return $query->whereIn('id', $votingPlaceIds);
+
+            case 'voting_office_supervisor':
+                // Pour les superviseurs de bureau, on affiche les lieux qui contiennent leurs bureaux
+                $votingOfficeIds = $user->getAssignedVotingOffices($electionId)->pluck('id');
+                return $query->whereHas('votingOffices', function($q) use ($votingOfficeIds) {
+                    $q->whereIn('id', $votingOfficeIds);
+                });
+
+            default:
+                return $query->whereRaw('1 = 0');
+        }
+    }
+
+    /**
+     * Filtrer les bureaux de vote selon le rôle de l'utilisateur
+     */
+    private function filterVotingOfficesByUserRole($query, $user, $electionId)
+    {
+        $primaryRole = $user->getPrimaryRole($electionId);
+        
+        if (!$primaryRole) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        switch ($primaryRole) {
+            case 'region_supervisor':
+                $regionIds = $user->getAssignedRegions($electionId)->pluck('id');
+                return $query->whereHas('votingPlace.commune.department', function($q) use ($regionIds) {
+                    $q->whereIn('region_id', $regionIds);
+                });
+
+            case 'department_supervisor':
+                $departmentIds = $user->getAssignedDepartments($electionId)->pluck('id');
+                return $query->whereHas('votingPlace.commune', function($q) use ($departmentIds) {
+                    $q->whereIn('department_id', $departmentIds);
+                });
+
+            case 'commune_supervisor':
+                $communeIds = $user->getAssignedCommunes($electionId)->pluck('id');
+                return $query->whereHas('votingPlace', function($q) use ($communeIds) {
+                    $q->whereIn('commune_id', $communeIds);
+                });
+
+            case 'voting_place_supervisor':
+                $votingPlaceIds = $user->getAssignedVotingPlaces($electionId)->pluck('id');
+                return $query->whereIn('voting_place_id', $votingPlaceIds);
+
+            case 'voting_office_supervisor':
+                $votingOfficeIds = $user->getAssignedVotingOffices($electionId)->pluck('id');
+                return $query->whereIn('id', $votingOfficeIds);
+
+            default:
+                return $query->whereRaw('1 = 0');
         }
     }
 }

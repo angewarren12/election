@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Créer un lieu de vote - ' . $commune->name)
 
@@ -14,25 +14,29 @@
                             <i class="fas fa-home mr-2"></i>Hiérarchie
                         </a>
                     </li>
-                    <li>
-                        <div class="flex items-center">
-                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                            <a href="{{ route('hierarchy.regions.show', $commune->department->region) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->department->region->name }}</a>
-                        </div>
-                    </li>
-                    <li>
-                        <div class="flex items-center">
-                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                            <a href="{{ route('hierarchy.departments.show', $commune->department) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->department->name }}</a>
-                        </div>
-                    </li>
                     @if($commune->sousPrefecture)
-                    <li>
-                        <div class="flex items-center">
-                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                            <a href="{{ route('hierarchy.sous-prefectures.show', $commune->sousPrefecture) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->name }}</a>
-                        </div>
-                    </li>
+                        @if($commune->sousPrefecture->department)
+                            @if($commune->sousPrefecture->department->region)
+                            <li>
+                                <div class="flex items-center">
+                                    <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                                    <a href="{{ route('hierarchy.regions.show', $commune->sousPrefecture->department->region) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->department->region->name }}</a>
+                                </div>
+                            </li>
+                            @endif
+                            <li>
+                                <div class="flex items-center">
+                                    <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                                    <a href="{{ route('hierarchy.departments.show', $commune->sousPrefecture->department) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->department->name }}</a>
+                                </div>
+                            </li>
+                        @endif
+                        <li>
+                            <div class="flex items-center">
+                                <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                                <a href="{{ route('hierarchy.sous-prefectures.show', $commune->sousPrefecture) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->name }}</a>
+                            </div>
+                        </li>
                     @endif
                     <li>
                         <div class="flex items-center">
@@ -50,7 +54,12 @@
             </nav>
             
             <h1 class="text-3xl font-bold text-gray-900">Créer un lieu de vote</h1>
-            <p class="mt-2 text-gray-600">Commune: {{ $commune->name }} - {{ $commune->department->name }}</p>
+            <p class="mt-2 text-gray-600">
+                Commune: {{ $commune->name }}
+                @if($commune->sousPrefecture && $commune->sousPrefecture->department)
+                    - {{ $commune->sousPrefecture->department->name }}
+                @endif
+            </p>
         </div>
         
         <div class="mt-4 sm:mt-0 flex space-x-3">

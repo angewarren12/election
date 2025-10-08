@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
 
         // Exécuter les seeders pour les données de base
         $this->call([
+            RoleSeeder::class,
             ElectionTypeSeeder::class,
             CompleteHierarchySeeder::class,
             AdminUserSeeder::class,

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', request('voting_place_id') && $votingPlaces->firstWhere('id', request('voting_place_id')) ? 'Bureaux de vote - ' . $votingPlaces->firstWhere('id', request('voting_place_id'))->name . ' - ' . $election->name : 'Bureaux de vote - ' . $election->name)
 
@@ -40,31 +40,35 @@
                             <i class="fas fa-arrow-left mr-2"></i>Retour aux lieux de vote
                         </a>
                     @else
-                        <a href="{{ route('elections.show', $election) }}" 
-                           class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
-                            <i class="fas fa-arrow-left mr-2"></i>Retour à l'élection
-                        </a>
+                        @if(auth()->user()->isAdmin())
+                            <a href="{{ route('elections.show', $election) }}" 
+                               class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                                <i class="fas fa-arrow-left mr-2"></i>Retour à l'élection
+                            </a>
+                        @else
+                            <a href="{{ route('dashboard.v2') }}" 
+                               class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                                <i class="fas fa-arrow-left mr-2"></i>Retour au dashboard
+                            </a>
+                        @endif
                     @endif
-                    @if(request('voting_place_id'))
-                        <a href="{{ route('elections.voting-offices', $election) }}" 
-                           class="px-4 py-2 bg-white text-orange-600 hover:bg-orange-50 rounded-xl font-medium transition-all duration-200 flex items-center">
-                            <i class="fas fa-times mr-2"></i>Retirer le filtre
-                        </a>
-                    @endif
+                    {{-- Bouton "Retirer le filtre" masqué mais fonctionnalité de filtrage conservée --}}
                     <a href="{{ route('elections.results', $election) }}" 
                        class="px-4 py-2 bg-white text-purple-600 hover:bg-purple-50 rounded-xl font-medium transition-all duration-200 flex items-center">
                         <i class="fas fa-chart-bar mr-2"></i>Résultats
                     </a>
-                    @if(request('voting_place_id'))
-                        <a href="{{ route('elections.voting-offices.create', [$election, request('voting_place_id')]) }}" 
-                           class="px-4 py-2 bg-white text-green-600 hover:bg-green-50 rounded-xl font-medium transition-all duration-200 flex items-center">
-                            <i class="fas fa-plus mr-2"></i>Nouveau bureau
-                        </a>
-                    @else
-                        <button onclick="openVotingOfficeModal()" 
-                                class="px-4 py-2 bg-white text-green-600 hover:bg-green-50 rounded-xl font-medium transition-all duration-200 flex items-center">
-                            <i class="fas fa-plus mr-2"></i>Nouveau bureau
-                        </button>
+                    @if(auth()->user()->isAdmin())
+                        @if(request('voting_place_id'))
+                            <a href="{{ route('elections.voting-offices.create', [$election, request('voting_place_id')]) }}" 
+                               class="px-4 py-2 bg-white text-green-600 hover:bg-green-50 rounded-xl font-medium transition-all duration-200 flex items-center">
+                                <i class="fas fa-plus mr-2"></i>Nouveau bureau
+                            </a>
+                        @else
+                            <button onclick="openVotingOfficeModal()" 
+                                    class="px-4 py-2 bg-white text-green-600 hover:bg-green-50 rounded-xl font-medium transition-all duration-200 flex items-center">
+                                <i class="fas fa-plus mr-2"></i>Nouveau bureau
+                            </button>
+                        @endif
                     @endif
                 </div>
             </div>
@@ -72,33 +76,7 @@
     </div>
 </div>
 
-<!-- Breadcrumb de navigation -->
-@if(request('voting_place_id'))
-    @php
-        $filteredPlace = $votingPlaces->firstWhere('id', request('voting_place_id'));
-    @endphp
-    @if($filteredPlace)
-    <div class="mb-6">
-        <div class="metro-card bg-blue-50 border-l-4 border-blue-400">
-            <div class="px-4 py-3">
-                <div class="flex items-center">
-                    <i class="fas fa-info-circle text-blue-400 mr-3"></i>
-                    <div class="text-blue-700">
-                        <p class="font-medium">Navigation depuis le lieu de vote</p>
-                        <p class="text-sm">
-                            <a href="{{ route('elections.voting-places', $election) }}" class="hover:underline">Lieux de vote</a>
-                            <i class="fas fa-chevron-right mx-2 text-xs"></i>
-                            <span class="font-medium">{{ $filteredPlace->name }}</span>
-                            <i class="fas fa-chevron-right mx-2 text-xs"></i>
-                            <span class="font-medium">Bureaux de vote</span>
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    @endif
-@endif
+
 
 <!-- Messages de succès/erreur -->
 @if(session('success'))
@@ -207,7 +185,7 @@
     </div>
 </div>
 
-<!-- Filtres et recherche -->
+<!-- Barre de recherche rapide (pour tous les utilisateurs) -->
 <div class="metro-card mb-6">
     <div class="p-6">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -221,22 +199,36 @@
                     <select class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200">
                         <option value="">Tous les lieux</option>
                         @foreach($votingPlaces as $place)
-                            <option value="{{ $place->id }}">{{ $place->name }}</option>
+                            @php
+                                $isAssigned = auth()->user()->isAdmin() || 
+                                             auth()->user()->getAssignedVotingPlaces($election->id)->pluck('id')->contains($place->id);
+                            @endphp
+                            @if($isAssigned)
+                                <option value="{{ $place->id }}">{{ $place->name }}</option>
+                            @endif
                         @endforeach
                     </select>
+                    @if(auth()->user()->isAdmin())
                     <select class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200">
                         <option value="">Toutes les régions</option>
                         <!-- Options des régions -->
                     </select>
+                    @endif
                 </div>
             </div>
             <div class="flex gap-2">
+                @if(auth()->user()->isAdmin())
                 <button class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-all duration-200">
                     <i class="fas fa-filter mr-2"></i>Filtrer
                 </button>
                 <button class="px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition-all duration-200">
                     <i class="fas fa-download mr-2"></i>Exporter
                 </button>
+                @else
+                <button class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-all duration-200">
+                    <i class="fas fa-search mr-2"></i>Rechercher
+                </button>
+                @endif
             </div>
         </div>
     </div>
@@ -310,26 +302,30 @@
                         {{ $office->is_active ? 'Actif' : 'Inactif' }}
                     </span>
                     <div class="flex gap-2">
+                        @if($office->votingResults->count() > 0)
                         <a href="{{ route('elections.office-results', [$election, $office]) }}" 
                            class="p-2 text-purple-600 hover:bg-purple-100 rounded-lg transition-colors duration-200"
                            title="Voir les résultats">
                             <i class="fas fa-chart-bar"></i>
                         </a>
+                        @endif
                         <a href="{{ route('elections.create-office-results', [$election, $office]) }}" 
                            class="p-2 text-green-600 hover:bg-green-100 rounded-lg transition-colors duration-200"
                            title="Saisir les résultats">
                             <i class="fas fa-vote-yea"></i>
                         </a>
-                        <button onclick="editVotingOffice({{ $office->id }})" 
-                                class="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors duration-200"
-                                title="Modifier le bureau">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button onclick="deleteVotingOffice({{ $office->id }})" 
-                                class="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors duration-200"
-                                title="Supprimer le bureau">
-                            <i class="fas fa-trash"></i>
-                        </button>
+                        @if(auth()->user()->isAdmin())
+                            <button onclick="editVotingOffice({{ $office->id }})" 
+                                    class="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors duration-200"
+                                    title="Modifier le bureau">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteVotingOffice({{ $office->id }})" 
+                                    class="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors duration-200"
+                                    title="Supprimer le bureau">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        @endif
                     </div>
                 </div>
             </div>

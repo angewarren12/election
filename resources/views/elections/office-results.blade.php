@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Résultats - ' . $votingOffice->name)
 
@@ -185,7 +185,7 @@
                     Synthèse des résultats
                 </h2>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <!-- Graphique circulaire de participation amélioré -->
+                    <!-- Graphique de participation -->
                     <div class="text-center">
                         <div class="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-3xl p-6 border border-purple-100">
                             <div class="flex items-center justify-center mb-4">
@@ -195,42 +195,22 @@
                                 <h3 class="text-xl font-bold text-gray-900">Participation électorale</h3>
                             </div>
                             
-                            <div class="relative w-56 h-56 mx-auto mb-6">
-                                <!-- Cercle de fond avec ombre -->
-                                <circle cx="50" cy="50" r="45" stroke="#f3f4f6" stroke-width="12" fill="none" class="drop-shadow-sm"/>
-                                
-                                <!-- Cercle de progression avec animation -->
-                                <circle cx="50" cy="50" r="45" 
-                                        stroke="url(#participationGradient)" 
-                                        stroke-width="12" 
-                                        fill="none"
-                                        stroke-dasharray="{{ 2 * 3.14159 * 45 }}"
-                                        stroke-dashoffset="{{ 2 * 3.14159 * 45 * (1 - $participationRate / 100) }}"
-                                        class="transition-all duration-2000 ease-out drop-shadow-lg"
-                                        style="filter: drop-shadow(0 4px 8px rgba(139, 92, 246, 0.3));"/>
-                                
-                                <!-- Texte au centre avec style amélioré -->
-                                <text x="50" y="45" text-anchor="middle" class="text-3xl font-bold fill-purple-600">
-                                    {{ $participationRate }}%
-                                </text>
-                                <text x="50" y="60" text-anchor="middle" class="text-sm font-medium fill-gray-500">
-                                    Participation
-                                </text>
-                                
-                                <!-- Indicateur de performance -->
-                                @if($participationRate >= 80)
-                                    <text x="50" y="75" text-anchor="middle" class="text-xs font-semibold fill-green-600">
-                                        Excellent
-                                    </text>
-                                @elseif($participationRate >= 60)
-                                    <text x="50" y="75" text-anchor="middle" class="text-xs font-semibold fill-yellow-600">
-                                        Bon
-                                    </text>
-                                @else
-                                    <text x="50" y="75" text-anchor="middle" class="text-xs font-semibold fill-red-600">
-                                        Faible
-                                    </text>
-                                @endif
+                            <!-- Graphique circulaire avec Chart.js -->
+                            <div class="relative w-64 h-64 mx-auto mb-6">
+                                <canvas id="participationChart" width="256" height="256"></canvas>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <div class="text-center">
+                                        <div class="text-4xl font-bold text-purple-600 mb-1">{{ $participationRate }}%</div>
+                                        <div class="text-sm font-medium text-gray-500 mb-2">Participation</div>
+                                        @if($participationRate >= 80)
+                                            <div class="text-xs font-semibold text-green-600 bg-green-100 px-2 py-1 rounded-full">Excellent</div>
+                                        @elseif($participationRate >= 60)
+                                            <div class="text-xs font-semibold text-yellow-600 bg-yellow-100 px-2 py-1 rounded-full">Bon</div>
+                                        @else
+                                            <div class="text-xs font-semibold text-red-600 bg-red-100 px-2 py-1 rounded-full">Faible</div>
+                                        @endif
+                                    </div>
+                                </div>
                             </div>
                             
                             <!-- Statistiques détaillées -->
@@ -249,7 +229,7 @@
                         </div>
                     </div>
 
-                    <!-- Graphique circulaire de validité amélioré -->
+                    <!-- Graphique de validité -->
                     <div class="text-center">
                         <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-3xl p-6 border border-green-100">
                             <div class="flex items-center justify-center mb-4">
@@ -259,42 +239,22 @@
                                 <h3 class="text-xl font-bold text-gray-900">Validité des votes</h3>
                             </div>
                             
-                            <div class="relative w-56 h-56 mx-auto mb-6">
-                                <!-- Cercle de fond avec ombre -->
-                                <circle cx="50" cy="50" r="45" stroke="#f3f4f6" stroke-width="12" fill="none" class="drop-shadow-sm"/>
-                                
-                                <!-- Cercle de progression avec animation -->
-                                <circle cx="50" cy="50" r="45" 
-                                        stroke="url(#validityGradient)" 
-                                        stroke-width="12" 
-                                        fill="none"
-                                        stroke-dasharray="{{ 2 * 3.14159 * 45 }}"
-                                        stroke-dashoffset="{{ 2 * 3.14159 * 45 * (1 - $validityRate / 100) }}"
-                                        class="transition-all duration-2000 ease-out drop-shadow-lg"
-                                        style="filter: drop-shadow(0 4px 8px rgba(16, 185, 129, 0.3));"/>
-                                
-                                <!-- Texte au centre avec style amélioré -->
-                                <text x="50" y="45" text-anchor="middle" class="text-3xl font-bold fill-green-600">
-                                    {{ $validityRate }}%
-                                </text>
-                                <text x="50" y="60" text-anchor="middle" class="text-sm font-medium fill-gray-500">
-                                    Validité
-                                </text>
-                                
-                                <!-- Indicateur de performance -->
-                                @if($validityRate >= 95)
-                                    <text x="50" y="75" text-anchor="middle" class="text-xs font-semibold fill-green-600">
-                                        Excellent
-                                    </text>
-                                @elseif($validityRate >= 90)
-                                    <text x="50" y="75" text-anchor="middle" class="text-xs font-semibold fill-yellow-600">
-                                        Bon
-                                    </text>
-                                @else
-                                    <text x="50" y="75" text-anchor="middle" class="text-xs font-semibold fill-red-600">
-                                        À améliorer
-                                    </text>
-                                @endif
+                            <!-- Graphique circulaire avec Chart.js -->
+                            <div class="relative w-64 h-64 mx-auto mb-6">
+                                <canvas id="validityChart" width="256" height="256"></canvas>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <div class="text-center">
+                                        <div class="text-4xl font-bold text-green-600 mb-1">{{ $validityRate }}%</div>
+                                        <div class="text-sm font-medium text-gray-500 mb-2">Validité</div>
+                                        @if($validityRate >= 95)
+                                            <div class="text-xs font-semibold text-green-600 bg-green-100 px-2 py-1 rounded-full">Excellent</div>
+                                        @elseif($validityRate >= 90)
+                                            <div class="text-xs font-semibold text-yellow-600 bg-yellow-100 px-2 py-1 rounded-full">Bon</div>
+                                        @else
+                                            <div class="text-xs font-semibold text-red-600 bg-red-100 px-2 py-1 rounded-full">À améliorer</div>
+                                        @endif
+                                    </div>
+                                </div>
                             </div>
                             
                             <!-- Statistiques détaillées -->
@@ -313,22 +273,6 @@
                         </div>
                     </div>
                 </div>
-                
-                <!-- Définitions des gradients SVG -->
-                <svg class="hidden">
-                    <defs>
-                        <linearGradient id="participationGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" style="stop-color:#8b5cf6;stop-opacity:1" />
-                            <stop offset="50%" style="stop-color:#7c3aed;stop-opacity:1" />
-                            <stop offset="100%" style="stop-color:#6d28d9;stop-opacity:1" />
-                        </linearGradient>
-                        <linearGradient id="validityGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" style="stop-color:#10b981;stop-opacity:1" />
-                            <stop offset="50%" style="stop-color:#059669;stop-opacity:1" />
-                            <stop offset="100%" style="stop-color:#047857;stop-opacity:1" />
-                        </linearGradient>
-                    </defs>
-                </svg>
             </div>
 
             <!-- Résultats par candidat -->
@@ -337,7 +281,7 @@
                     <i class="fas fa-user-tie text-indigo-600 mr-3"></i>
                     Résultats par candidat
                 </h2>
-                <div class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @php
                         $sortedResults = $results->sortByDesc('votes_received');
                         $rank = 1;
@@ -347,76 +291,103 @@
                         @php
                             $percentage = $totalValidVotes > 0 ? round(($result->votes_received / $totalValidVotes) * 100, 2) : 0;
                             $candidate = $result->candidate;
+                            $rankColor = $rank === 1 ? 'from-yellow-400 to-yellow-600' : ($rank === 2 ? 'from-gray-300 to-gray-500' : ($rank === 3 ? 'from-orange-400 to-orange-600' : 'from-indigo-500 to-purple-600'));
+                            $rankIcon = $rank === 1 ? 'fas fa-crown' : ($rank === 2 ? 'fas fa-medal' : ($rank === 3 ? 'fas fa-award' : 'fas fa-trophy'));
                         @endphp
                         
-                        <div class="bg-gradient-to-r from-gray-50 to-gray-100 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 border border-gray-200">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center">
-                                    <!-- Rang -->
-                                    <div class="w-16 h-16 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center mr-6 shadow-lg">
-                                        <span class="text-white font-bold text-xl">#{{ $rank }}</span>
-                                    </div>
-                                    
-                                    <!-- Photo du candidat -->
-                                    <div class="w-20 h-20 rounded-2xl overflow-hidden mr-6 border-4 border-white shadow-lg">
-                                        @if($candidate->photo)
-                                            <img src="/storage/candidates/{{ $candidate->photo }}" 
-                                                 alt="{{ $candidate->first_name }} {{ $candidate->last_name }}"
-                                                 class="w-full h-full object-cover">
-                                        @else
-                                            <div class="w-full h-full bg-gradient-to-br from-gray-400 to-gray-600 flex items-center justify-center">
-                                                <i class="fas fa-user text-white text-2xl"></i>
-                                            </div>
-                                        @endif
-                                    </div>
-                                    
-                                    <!-- Informations du candidat -->
-                                    <div>
-                                        <h3 class="text-2xl font-bold text-gray-900 mb-2">
-                                            {{ $candidate->first_name }} {{ $candidate->last_name }}
-                                            @if($candidate->nickname)
-                                                <span class="text-gray-600 font-normal text-lg">({{ $candidate->nickname }})</span>
-                                            @endif
-                                        </h3>
-                                        <div class="flex items-center space-x-4">
-                                            @if($candidate->political_party)
-                                                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
-                                                    <i class="fas fa-flag mr-1"></i>
-                                                    {{ $candidate->political_party }}
-                                                </span>
-                                            @endif
-                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800">
-                                                <i class="fas fa-{{ $candidate->gender === 'male' ? 'male' : 'female' }} mr-1"></i>
-                                                {{ $candidate->gender === 'male' ? 'Homme' : 'Femme' }}
-                                            </span>
-                                        </div>
-                                    </div>
+                        <div class="group bg-gradient-to-br from-white to-gray-50 rounded-2xl p-6 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-2 border border-gray-100 relative overflow-hidden">
+                            <!-- Badge de rang avec animation -->
+                            <div class="absolute top-4 right-4">
+                                <div class="w-12 h-12 bg-gradient-to-r {{ $rankColor }} rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+                                    @if($rank <= 3)
+                                        <i class="{{ $rankIcon }} text-white text-lg"></i>
+                                    @else
+                                        <span class="text-white font-bold text-sm">#{{ $rank }}</span>
+                                    @endif
                                 </div>
+                            </div>
+                            
+                            <!-- Photo du candidat -->
+                            <div class="flex justify-center mb-4">
+                                <div class="w-24 h-24 rounded-full overflow-hidden border-4 border-white shadow-xl group-hover:scale-105 transition-transform duration-300">
+                                    @if($candidate->photo)
+                                        <img src="/storage/candidates/{{ $candidate->photo }}" 
+                                             alt="{{ $candidate->first_name }} {{ $candidate->last_name }}"
+                                             class="w-full h-full object-cover">
+                                    @else
+                                        <div class="w-full h-full bg-gradient-to-br from-gray-400 to-gray-600 flex items-center justify-center">
+                                            <i class="fas fa-user text-white text-3xl"></i>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                            
+                            <!-- Informations du candidat -->
+                            <div class="text-center mb-4">
+                                <h3 class="text-lg font-bold text-gray-900 mb-1">
+                                    {{ $candidate->first_name }} {{ $candidate->last_name }}
+                                </h3>
+                                @if($candidate->nickname)
+                                    <p class="text-sm text-gray-600 mb-2">"{{ $candidate->nickname }}"</p>
+                                @endif
                                 
-                                <!-- Résultats -->
-                                <div class="text-right">
-                                    <div class="text-4xl font-bold text-indigo-600 mb-2">
-                                        {{ number_format($result->votes_received) }}
-                                    </div>
-                                    <div class="text-xl font-semibold text-gray-600 mb-1">
-                                        {{ $percentage }}%
-                                    </div>
-                                    <div class="text-sm text-gray-500 font-medium">
-                                        des suffrages exprimés
-                                    </div>
+                                <div class="flex flex-wrap justify-center gap-2 mb-3">
+                                    @if($candidate->political_party)
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                            <i class="fas fa-flag mr-1"></i>
+                                            {{ $candidate->political_party }}
+                                        </span>
+                                    @endif
+                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                        <i class="fas fa-{{ $candidate->gender === 'male' ? 'male' : 'female' }} mr-1"></i>
+                                        {{ $candidate->gender === 'male' ? 'Homme' : 'Femme' }}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <!-- Résultats -->
+                            <div class="text-center mb-4">
+                                <div class="text-3xl font-bold text-indigo-600 mb-1">
+                                    {{ number_format($result->votes_received) }}
+                                </div>
+                                <div class="text-lg font-semibold text-gray-600 mb-1">
+                                    {{ $percentage }}%
+                                </div>
+                                <div class="text-xs text-gray-500 font-medium">
+                                    des suffrages exprimés
                                 </div>
                             </div>
                             
                             <!-- Barre de progression -->
-                            <div class="mt-6">
+                            <div class="mb-4">
                                 <div class="flex justify-between items-center mb-2">
-                                    <span class="text-sm font-medium text-gray-700">Progression</span>
-                                    <span class="text-sm font-bold text-indigo-600">{{ $percentage }}%</span>
+                                    <span class="text-xs font-medium text-gray-700">Progression</span>
+                                    <span class="text-xs font-bold text-indigo-600">{{ $percentage }}%</span>
                                 </div>
-                                <div class="w-full bg-gray-200 rounded-full h-3">
-                                    <div class="bg-gradient-to-r from-indigo-500 to-purple-600 h-3 rounded-full transition-all duration-1000 shadow-sm" 
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="bg-gradient-to-r from-indigo-500 to-purple-600 h-2 rounded-full transition-all duration-1000 shadow-sm" 
                                          style="width: {{ $percentage }}%"></div>
                                 </div>
+                            </div>
+                            
+                            <!-- Indicateur de performance -->
+                            <div class="text-center">
+                                @if($percentage >= 50)
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        <i class="fas fa-check-circle mr-1"></i>
+                                        Excellent
+                                    </span>
+                                @elseif($percentage >= 25)
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                        <i class="fas fa-exclamation-triangle mr-1"></i>
+                                        Moyen
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                        <i class="fas fa-times-circle mr-1"></i>
+                                        Faible
+                                    </span>
+                                @endif
                             </div>
                         </div>
                         
@@ -527,6 +498,7 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 function openPvModal(photoName) {
     document.getElementById('pvModalImage').src = '/storage/voting-results/' + photoName;
@@ -555,8 +527,99 @@ document.addEventListener('keydown', function(e) {
 
 // Animation des barres de progression au chargement
 document.addEventListener('DOMContentLoaded', function() {
+    // Créer les graphiques Chart.js
+    createCharts();
+    
     // Animation des barres de progression des candidats
     const progressBars = document.querySelectorAll('[style*="width:"]');
+    if (progressBars.length > 0) {
+        progressBars.forEach(bar => {
+            const width = bar.style.width;
+            bar.style.width = '0%';
+            setTimeout(() => {
+                bar.style.width = width;
+            }, 500);
+        });
+    }
+});
+
+// Fonction pour créer les graphiques Chart.js
+function createCharts() {
+    // Données pour les graphiques
+    const participationRate = {{ $participationRate }};
+    const validityRate = {{ $validityRate }};
+    
+    // Configuration commune pour les graphiques
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '70%',
+        plugins: {
+            legend: {
+                display: false
+            },
+            tooltip: {
+                enabled: false
+            }
+        },
+        animation: {
+            animateRotate: true,
+            duration: 2000,
+            easing: 'easeOutQuart'
+        }
+    };
+    
+    // Graphique de participation
+    const participationCtx = document.getElementById('participationChart');
+    if (participationCtx) {
+        new Chart(participationCtx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [participationRate, 100 - participationRate],
+                    backgroundColor: [
+                        'rgba(139, 92, 246, 0.8)',
+                        'rgba(243, 244, 246, 0.3)'
+                    ],
+                    borderColor: [
+                        'rgba(139, 92, 246, 1)',
+                        'rgba(243, 244, 246, 1)'
+                    ],
+                    borderWidth: 2,
+                    hoverOffset: 4
+                }]
+            },
+            options: chartOptions
+        });
+    }
+    
+    // Graphique de validité
+    const validityCtx = document.getElementById('validityChart');
+    if (validityCtx) {
+        new Chart(validityCtx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [validityRate, 100 - validityRate],
+                    backgroundColor: [
+                        'rgba(16, 185, 129, 0.8)',
+                        'rgba(243, 244, 246, 0.3)'
+                    ],
+                    borderColor: [
+                        'rgba(16, 185, 129, 1)',
+                        'rgba(243, 244, 246, 1)'
+                    ],
+                    borderWidth: 2,
+                    hoverOffset: 4
+                }]
+            },
+            options: chartOptions
+        });
+    }
+}
+
+</script>
+@endpush
     progressBars.forEach(bar => {
         const width = bar.style.width;
         bar.style.width = '0%';

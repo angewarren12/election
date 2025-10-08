@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Détails de la Commune - ' . $commune->name)
 
@@ -14,25 +14,29 @@
                             <i class="fas fa-home mr-2"></i>Hiérarchie
                         </a>
                     </li>
-                    <li>
-                        <div class="flex items-center">
-                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                            <a href="{{ route('hierarchy.regions.show', $commune->department->region) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->department->region->name }}</a>
-                        </div>
-                    </li>
-                    <li>
-                        <div class="flex items-center">
-                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                            <a href="{{ route('hierarchy.departments.show', $commune->department) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->department->name }}</a>
-                        </div>
-                    </li>
                     @if($commune->sousPrefecture)
-                    <li>
-                        <div class="flex items-center">
-                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                            <a href="{{ route('hierarchy.sous-prefectures.show', $commune->sousPrefecture) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->name }}</a>
-                        </div>
-                    </li>
+                        @if($commune->sousPrefecture->department)
+                            @if($commune->sousPrefecture->department->region)
+                            <li>
+                                <div class="flex items-center">
+                                    <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                                    <a href="{{ route('hierarchy.regions.show', $commune->sousPrefecture->department->region) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->department->region->name }}</a>
+                                </div>
+                            </li>
+                            @endif
+                            <li>
+                                <div class="flex items-center">
+                                    <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                                    <a href="{{ route('hierarchy.departments.show', $commune->sousPrefecture->department) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->department->name }}</a>
+                                </div>
+                            </li>
+                        @endif
+                        <li>
+                            <div class="flex items-center">
+                                <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                                <a href="{{ route('hierarchy.sous-prefectures.show', $commune->sousPrefecture) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->name }}</a>
+                            </div>
+                        </li>
                     @endif
                     <li>
                         <div class="flex items-center">
@@ -50,9 +54,14 @@
             </nav>
             
             <h1 class="text-3xl font-bold text-gray-900">{{ $commune->name }}</h1>
-            <p class="mt-2 text-gray-600">Code: {{ $commune->code }} - Département: {{ $commune->department->name }}</p>
+            <p class="mt-2 text-gray-600">Code: {{ $commune->code }}</p>
             @if($commune->sousPrefecture)
-                <p class="mt-1 text-gray-600">Sous-préfecture: {{ $commune->sousPrefecture->name }}</p>
+                <p class="mt-1 text-gray-600">
+                    Sous-préfecture: {{ $commune->sousPrefecture->name }}
+                    @if($commune->sousPrefecture->department)
+                        - Département: {{ $commune->sousPrefecture->department->name }}
+                    @endif
+                </p>
             @endif
             @if($commune->description)
                 <p class="mt-2 text-gray-700">{{ $commune->description }}</p>
@@ -69,10 +78,15 @@
                    class="flex items-center px-4 py-2 text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors duration-200">
                     <i class="fas fa-arrow-left mr-2"></i>Retour à la sous-préfecture
                 </a>
-            @else
-                <a href="{{ route('hierarchy.departments.show', $commune->department) }}" 
+            @elseif($commune->sousPrefecture && $commune->sousPrefecture->department)
+                <a href="{{ route('hierarchy.departments.show', $commune->sousPrefecture->department) }}" 
                    class="flex items-center px-4 py-2 text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors duration-200">
                     <i class="fas fa-arrow-left mr-2"></i>Retour au département
+                </a>
+            @else
+                <a href="{{ route('hierarchy.communes') }}" 
+                   class="flex items-center px-4 py-2 text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors duration-200">
+                    <i class="fas fa-arrow-left mr-2"></i>Retour aux communes
                 </a>
             @endif
         </div>
@@ -152,7 +166,7 @@
                             
                             <div class="flex justify-between items-center">
                                 @if($votingPlace->election)
-                                    <a href="{{ route('elections.voting-places', $votingPlace->election) }}" 
+                                    <a href="{{ route('elections.voting-places', ['election' => $votingPlace->election, 'voting_place_id' => $votingPlace->id, 'from' => 'commune', 'commune_id' => $commune->id]) }}" 
                                        class="text-red-600 hover:text-red-800 text-sm font-medium">
                                         Voir dans l'élection <i class="fas fa-arrow-right ml-1"></i>
                                     </a>

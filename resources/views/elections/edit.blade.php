@@ -1,47 +1,8 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Modifier {{ $election->name }} - Election CI</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-</head>
-<body class="bg-gray-100">
-    <!-- Navigation -->
-    <nav class="bg-blue-900 text-white shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
-                <div class="flex items-center">
-                    <div class="flex-shrink-0">
-                        <h1 class="text-xl font-bold">Election CI</h1>
-                    </div>
-                    <div class="hidden md:block">
-                        <div class="ml-10 flex items-baseline space-x-4">
-                            <a href="{{ route('dashboard') }}" class="text-gray-300 hover:bg-blue-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Tableau de Bord</a>
-                            <a href="{{ route('elections.index') }}" class="bg-blue-800 text-white px-3 py-2 rounded-md text-sm font-medium">Élections</a>
-                            <a href="{{ route('hierarchy.index') }}" class="text-gray-300 hover:bg-blue-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Hiérarchie</a>
-                            <a href="{{ route('voting-results.index') }}" class="text-gray-300 hover:bg-blue-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Résultats</a>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Menu utilisateur -->
-                <div class="flex items-center space-x-4">
-                    <div class="text-white text-sm">
-                        <span class="font-medium">{{ Auth::user()->name }}</span>
-                        <span class="text-gray-300">({{ ucfirst(Auth::user()->role) }})</span>
-                    </div>
-                    <form method="POST" action="{{ route('logout') }}" class="inline">
-                        @csrf
-                        <button type="submit" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
-                            <i class="fas fa-sign-out-alt mr-1"></i>Déconnexion
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </nav>
+@extends('layouts.dashboard-v2')
+
+@section('title', 'Modifier ' . $election->name)
+
+@section('content')
 
     <!-- Contenu principal -->
     <div class="max-w-4xl mx-auto py-6 sm:px-6 lg:px-8">
@@ -56,9 +17,15 @@
                     <a href="{{ route('elections.show', $election) }}" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">
                         <i class="fas fa-eye mr-2"></i>Voir
                     </a>
-                    <a href="{{ route('elections.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded">
-                        <i class="fas fa-arrow-left mr-2"></i>Retour
-                    </a>
+                    @if(auth()->user()->isAdmin())
+                        <a href="{{ route('elections.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded">
+                            <i class="fas fa-arrow-left mr-2"></i>Retour aux élections
+                        </a>
+                    @else
+                        <a href="{{ route('dashboard.v2') }}" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded">
+                            <i class="fas fa-arrow-left mr-2"></i>Retour au dashboard
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -188,6 +155,27 @@
             </div>
         </div>
     </div>
+
+@endsection
+
+@push('scripts')
+<script>
+    // Validation des dates
+    document.getElementById('start_date').addEventListener('change', function() {
+        const startDate = this.value;
+        const endDateInput = document.getElementById('end_date');
+        
+        if (startDate) {
+            endDateInput.min = startDate;
+            if (endDateInput.value && endDateInput.value <= startDate) {
+                endDateInput.value = '';
+            }
+        }
+    });
+</script>
+@endpush
+
+
 
     <script>
         // Validation des dates

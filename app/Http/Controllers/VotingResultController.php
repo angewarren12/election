@@ -53,16 +53,43 @@ class VotingResultController extends Controller
         // Charger les relations nécessaires
         $votingOffice->load('votingPlace');
         
-        $results = VotingResult::where('voting_office_id', $votingOffice->id)
+        // Récupérer tous les candidats de l'élection
+        $allCandidates = Candidate::where('election_id', $election->id)->get();
+        
+        // Récupérer les résultats existants
+        $existingResults = VotingResult::where('voting_office_id', $votingOffice->id)
             ->with(['candidate', 'createdBy'])
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $candidates = Candidate::where('election_id', $election->id)->get();
+        // Créer une collection de résultats complets (incluant les candidats sans résultats)
+        $results = collect();
         
-        $totals = $this->calculateOfficeTotals($results);
+        foreach ($allCandidates as $candidate) {
+            $candidateResult = $existingResults->where('candidate_id', $candidate->id)->first();
+            
+            if ($candidateResult) {
+                // Utiliser le résultat existant
+                $results->push($candidateResult);
+            } else {
+                // Créer un résultat vide pour ce candidat
+                $emptyResult = new VotingResult([
+                    'candidate_id' => $candidate->id,
+                    'voting_office_id' => $votingOffice->id,
+                    'votes_received' => 0,
+                    'total_registered_voters' => 0,
+                    'total_voters' => 0,
+                    'total_valid_votes' => 0,
+                    'total_invalid_votes' => 0,
+                ]);
+                $emptyResult->setRelation('candidate', $candidate);
+                $results->push($emptyResult);
+            }
+        }
+        
+        $totals = $this->calculateOfficeTotals($existingResults);
 
-        return view('elections.office-results', compact('election', 'votingOffice', 'results', 'candidates', 'totals'));
+        return view('elections.office-results', compact('election', 'votingOffice', 'results', 'allCandidates', 'totals'));
     }
 
     /**

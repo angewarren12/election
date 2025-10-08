@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Gestion des Départements - Election CI')
 @section('page-title', 'Gestion des Départements')

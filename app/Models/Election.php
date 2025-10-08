@@ -56,4 +56,12 @@ class Election extends Model
     {
         return $this->hasMany(VotingResult::class);
     }
+
+    /**
+     * Get the user roles for this election.
+     */
+    public function userRoles()
+    {
+        return $this->hasMany(UserRole::class);
+    }
 }

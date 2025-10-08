@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Résultats - ' . $election->name)
 
@@ -31,10 +31,17 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-3">
-                    <a href="{{ route('elections.show', $election) }}" 
-                       class="px-6 py-3 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center shadow-lg hover:shadow-xl">
-                        <i class="fas fa-arrow-left mr-2"></i>Retour à l'élection
-                    </a>
+                    @if(auth()->user()->isAdmin())
+                        <a href="{{ route('elections.show', $election) }}" 
+                           class="px-6 py-3 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center shadow-lg hover:shadow-xl">
+                            <i class="fas fa-arrow-left mr-2"></i>Retour à l'élection
+                        </a>
+                    @else
+                        <a href="{{ route('dashboard.v2') }}" 
+                           class="px-6 py-3 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center shadow-lg hover:shadow-xl">
+                            <i class="fas fa-arrow-left mr-2"></i>Retour au dashboard
+                        </a>
+                    @endif
                     <button onclick="exportResults('pdf')" 
                             class="px-6 py-3 bg-white text-red-600 hover:bg-red-50 rounded-xl font-medium transition-all duration-200 flex items-center shadow-lg hover:shadow-xl">
                         <i class="fas fa-file-pdf mr-2"></i>Export PDF

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Créer un bureau de vote - ' . $votingPlace->name)
 
