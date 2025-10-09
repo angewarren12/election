@@ -139,6 +139,24 @@
             </div>
         </div>
 
+        <!-- Modal détail lieu -->
+        <div id="placeModal" class="fixed inset-0 bg-black bg-opacity-40 hidden items-start justify-center z-50">
+            <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl mt-16">
+                <div class="px-6 py-4 border-b flex items-center justify-between">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900" id="modalPlaceName">Lieu</h3>
+                        <p class="text-xs text-gray-500" id="modalPlaceZone"></p>
+                    </div>
+                    <button onclick="closePlaceModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-lg"></i></button>
+                </div>
+                <div class="p-6">
+                    <div id="modalOffices" class="space-y-3 max-h-[60vh] overflow-y-auto">
+                        <!-- rows offices -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Sessions actives -->
         <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 mb-8">
             <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
@@ -287,10 +305,18 @@
                         <p class="text-sm text-gray-600">Bureaux actifs</p>
                         <p class="text-lg font-semibold text-gray-900">${item.offices_counted}/${item.total_offices}</p>
                         <p class="text-xs text-gray-500 mt-1">Dernier: ${item.last_count_at ? new Date(item.last_count_at).toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '—'}</p>
+                        <button data-place-id="${item.id}" class="mt-2 inline-flex items-center px-3 py-1.5 bg-white border rounded-lg text-sm hover:bg-gray-50 show-detail">
+                            <i class="fas fa-list mr-2"></i>Détails
+                        </button>
                     </div>
                 </div>
             `;
             grid.appendChild(card);
+        });
+
+        // Bind boutons détail
+        grid.querySelectorAll('.show-detail').forEach(btn => {
+            btn.addEventListener('click', () => openPlaceModal(btn.getAttribute('data-place-id')));
         });
     }
 
@@ -308,6 +334,51 @@
 
     // Démarrage
     startPolling();
+
+    // Modal handlers
+    window.openPlaceModal = function(placeId) {
+        const params = new URLSearchParams();
+        const startTime = document.getElementById('startTime').value;
+        const endTime = document.getElementById('endTime').value;
+        if (startTime) params.set('start_time', startTime);
+        if (endTime) params.set('end_time', endTime);
+        fetch(`/realtime/api/places/${placeId}?${params.toString()}`)
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('modalPlaceName').textContent = data.place.name;
+                document.getElementById('modalPlaceZone').textContent = `${data.place.commune} · ${data.place.sous_prefecture} · ${data.place.department} · ${data.place.region}`;
+                const container = document.getElementById('modalOffices');
+                container.innerHTML = '';
+                if (!data.offices || !data.offices.length) {
+                    container.innerHTML = '<div class="text-center text-gray-500">Aucun bureau trouvé</div>';
+                } else {
+                    data.offices.forEach(of => {
+                        const row = document.createElement('div');
+                        row.className = 'flex items-center justify-between border rounded-lg p-3';
+                        row.innerHTML = `
+                            <div>
+                                <div class="text-sm font-semibold text-gray-900">${of.name} <span class="text-xs text-gray-500">(${of.code || ''})</span></div>
+                                <div class="text-xs text-gray-500">Dernier: ${of.last_count_at ? new Date(of.last_count_at).toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '—'}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xl font-bold text-blue-700">${(of.total||0).toLocaleString('fr-FR')}</div>
+                                <div class="text-xs text-gray-500">Total</div>
+                            </div>
+                        `;
+                        container.appendChild(row);
+                    });
+                }
+                const modal = document.getElementById('placeModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+    }
+
+    window.closePlaceModal = function() {
+        const modal = document.getElementById('placeModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
 
     // Fonction pour appliquer les filtres
     window.applyFilters = function() {

@@ -306,6 +306,57 @@ class RealtimeController extends Controller
     }
 
     /**
+     * API: Détail d'un lieu (agrégats par bureau)
+     */
+    public function placeDetail(Request $request, $votingPlaceId)
+    {
+        $election = Election::where('is_active', true)->first();
+        if (!$election) {
+            return response()->json(['error' => 'Aucune élection active'], 404);
+        }
+
+        $place = \App\Models\VotingPlace::with(['commune.sousPrefecture.department.region'])
+            ->where('election_id', $election->id)
+            ->findOrFail($votingPlaceId);
+
+        $startTime = $request->get('start_time');
+        $endTime = $request->get('end_time');
+
+        $offices = \App\Models\VotingOffice::where('voting_place_id', $place->id)
+            ->with(['votingCounts' => function($q) use ($startTime, $endTime) {
+                if ($startTime) { $q->where('counted_at', '>=', Carbon::parse($startTime)); }
+                if ($endTime) { $q->where('counted_at', '<=', Carbon::parse($endTime)); }
+                if (!$startTime) { $q->whereDate('counted_at', today()); }
+            }])
+            ->get();
+
+        $items = [];
+        foreach ($offices as $office) {
+            $total = $office->votingCounts->sum('count_value');
+            $last = optional($office->votingCounts->sortByDesc('counted_at')->first())->counted_at;
+            $items[] = [
+                'id' => $office->id,
+                'name' => $office->name,
+                'code' => $office->code,
+                'total' => $total,
+                'last_count_at' => $last ? $last->toDateTimeString() : null,
+            ];
+        }
+
+        return response()->json([
+            'place' => [
+                'id' => $place->id,
+                'name' => $place->name,
+                'commune' => $place->commune->name,
+                'sous_prefecture' => $place->commune->sousPrefecture->name,
+                'department' => $place->commune->sousPrefecture->department->name,
+                'region' => $place->commune->sousPrefecture->department->region->name,
+            ],
+            'offices' => $items
+        ]);
+    }
+
+    /**
      * Obtenir les statistiques filtrées
      */
     private function getFilteredStats($counts)

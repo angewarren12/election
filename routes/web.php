@@ -273,6 +273,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/filter', [App\Http\Controllers\RealtimeController::class, 'filter'])->name('filter');
         // API agrégats par lieu de vote (temps réel pour cards)
         Route::get('/api/places', [App\Http\Controllers\RealtimeController::class, 'places'])->name('places');
+        // Détail d'un lieu (bureaux)
+        Route::get('/api/places/{votingPlace}', [App\Http\Controllers\RealtimeController::class, 'placeDetail'])->name('place-detail');
         Route::get('/comparison', [App\Http\Controllers\RealtimeController::class, 'getComparisonData'])->name('comparison');
         Route::get('/export', [App\Http\Controllers\RealtimeController::class, 'export'])->name('export');
     });
