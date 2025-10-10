@@ -1,301 +1,719 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Créer un Utilisateur')
 
-@section('page-title', 'Créer un Utilisateur')
-@section('page-description', 'Créez un nouvel utilisateur et assignez-lui des rôles')
-
 @section('content')
-<div class="max-w-4xl mx-auto">
-    <!-- Breadcrumb -->
-    <nav class="flex mb-6" aria-label="Breadcrumb">
-        <ol class="inline-flex items-center space-x-1 md:space-x-3">
-            <li class="inline-flex items-center">
-                <a href="{{ route('admin.users.index') }}" class="inline-flex items-center text-sm font-medium text-gray-700 hover:text-purple-600">
-                    <i class="fas fa-users mr-2"></i>
-                    Gestion des Utilisateurs
+<div class="container mx-auto px-4 py-6">
+    <div class="max-w-4xl mx-auto">
+        <!-- En-tête -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">Créer un Utilisateur</h1>
+                    <p class="text-gray-600 mt-2">Assignez des rôles et des zones géographiques à un nouvel utilisateur</p>
+                </div>
+                <a href="{{ route('admin.users.index') }}" 
+                   class="inline-flex items-center px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Retour à la liste
                 </a>
-            </li>
-            <li>
-                <div class="flex items-center">
-                    <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                    <span class="text-sm font-medium text-gray-500">Créer un Utilisateur</span>
-                </div>
-            </li>
-        </ol>
-    </nav>
-
-    @if(session('success'))
-        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-6">
-            {{ session('success') }}
+            </div>
         </div>
-    @endif
 
-    @if(session('error'))
-        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
-            {{ session('error') }}
-        </div>
-    @endif
-
-    <form method="POST" action="{{ route('admin.users.store') }}" id="userForm">
-        @csrf
-        
-        <!-- Informations personnelles -->
-        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">
-                <i class="fas fa-user mr-2"></i>Informations Personnelles
-            </h3>
+        <!-- Formulaire -->
+        <form action="{{ route('admin.users.store') }}" method="POST" class="space-y-8" id="userForm">
+            @csrf
             
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
-                        Nom complet *
-                    </label>
-                    <input type="text" name="name" id="name" required
-                           value="{{ old('name') }}"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
-                    @error('name')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
-                        Email *
-                    </label>
-                    <input type="email" name="email" id="email" required
-                           value="{{ old('email') }}"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
-                    @error('email')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
-                        Mot de passe *
-                    </label>
-                    <input type="password" name="password" id="password" required
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
-                    @error('password')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-2">
-                        Confirmer le mot de passe *
-                    </label>
-                    <input type="password" name="password_confirmation" id="password_confirmation" required
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
-                </div>
-
-                <div>
-                    <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
-                        Téléphone
-                    </label>
-                    <input type="text" name="phone" id="phone"
-                           value="{{ old('phone') }}"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
-                    @error('phone')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="address" class="block text-sm font-medium text-gray-700 mb-2">
-                        Adresse
-                    </label>
-                    <textarea name="address" id="address" rows="2"
-                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">{{ old('address') }}</textarea>
-                    @error('address')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-        </div>
-
-        <!-- Assignation des rôles -->
-        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-medium text-gray-900">
-                    <i class="fas fa-user-shield mr-2"></i>Assignation des Rôles
-                </h3>
-                <button type="button" id="addRoleBtn" 
-                        class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors duration-200">
-                    <i class="fas fa-plus mr-2"></i>Ajouter un Rôle
-                </button>
-            </div>
-
-            <div id="rolesContainer">
-                <!-- Les rôles seront ajoutés dynamiquement ici -->
-            </div>
-
-            @error('roles')
-                <p class="text-red-500 text-sm mt-2">{{ $message }}</p>
-            @enderror
-        </div>
-
-        <div class="flex justify-end space-x-4">
-            <a href="{{ route('admin.users.index') }}" 
-               class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors duration-200">
-                Annuler
-            </a>
-            <button type="submit" 
-                    class="px-6 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition-colors duration-200">
-                Créer l'Utilisateur
-            </button>
-        </div>
-    </form>
-</div>
-
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    let roleIndex = 0;
-    const rolesContainer = document.getElementById('rolesContainer');
-    const addRoleBtn = document.getElementById('addRoleBtn');
-
-    // Données des rôles et élections
-    const roles = @json($roles);
-    const elections = @json($elections);
-
-    // Ajouter le premier rôle
-    addRole();
-
-    addRoleBtn.addEventListener('click', addRole);
-
-    function addRole() {
-        const roleElement = document.createElement('div');
-        roleElement.className = 'role-item border border-gray-200 rounded-lg p-4 mb-4';
-        roleElement.innerHTML = `
-            <div class="flex justify-between items-center mb-4">
-                <h4 class="text-md font-medium text-gray-900">Rôle ${roleIndex + 1}</h4>
-                <button type="button" class="remove-role text-red-600 hover:text-red-800">
-                    <i class="fas fa-trash"></i>
-                </button>
-            </div>
+            <!-- Champ caché pour le rôle -->
+            <input type="hidden" name="role_id" id="roleIdInput">
             
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        Rôle *
+            <!-- Informations personnelles -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-6 flex items-center">
+                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-user text-blue-600"></i>
+                    </div>
+                    Informations Personnelles
+                </h2>
+                
+                <div class="grid grid-cols-1 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Nom complet *
+                        </label>
+                        <input type="text" name="full_name" required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                               placeholder="Entrez le nom complet (Prénom Nom)">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Email *
+                        </label>
+                        <input type="email" name="email" required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                               placeholder="exemple@email.com">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Téléphone
+                        </label>
+                        <input type="tel" name="phone"
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                               placeholder="+225 XX XX XX XX">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Mot de passe temporaire
+                        </label>
+                        <input type="password" name="password" required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                               placeholder="Mot de passe temporaire"
+                               value="password123">
+                        <p class="text-xs text-gray-500 mt-1">L'utilisateur devra changer ce mot de passe lors de sa première connexion</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assignation de rôles -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-6 flex items-center">
+                    <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-user-shield text-green-600"></i>
+                    </div>
+                    Assignation de Rôles
+                </h2>
+
+                <!-- Sélection du rôle -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-3">
+                        Rôle Principal *
                     </label>
-                    <select name="roles[${roleIndex}][role_id]" required
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
-                        <option value="">Sélectionner un rôle</option>
-                        ${roles.map(role => `<option value="${role.id}">${role.display_name} - ${role.description}</option>`).join('')}
+                    <select id="roleSelect" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                        <option value="">Sélectionnez un rôle</option>
+                        @foreach($roles as $role)
+                            <option value="{{ $role->id }}" data-name="{{ $role->name }}">
+                                {{ $role->display_name }} - {{ $role->description }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                <!-- Sélection de l'élection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-3">
                         Élection *
                     </label>
-                    <select name="roles[${roleIndex}][election_id]" required
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
-                        <option value="">Sélectionner une élection</option>
-                        ${elections.map(election => `<option value="${election.id}">${election.name}</option>`).join('')}
+                    <select id="electionSelect" name="election_id" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                        <option value="">Sélectionnez une élection</option>
+                        @foreach($elections as $election)
+                            <option value="{{ $election->id }}">{{ $election->name }}</option>
+                        @endforeach
                     </select>
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        Zone Géographique *
-                    </label>
-                    <select name="roles[${roleIndex}][geographic_type]" required
-                            class="geographic-type w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
-                        <option value="">Sélectionner le type</option>
-                        <option value="region">Région</option>
-                        <option value="department">Département</option>
-                        <option value="commune">Commune</option>
-                        <option value="sous_prefecture">Sous-préfecture</option>
-                        <option value="voting_place">Lieu de vote</option>
-                        <option value="voting_office">Bureau de vote</option>
-                    </select>
+                <!-- Zone géographique dynamique -->
+                <div id="geographicSection" class="hidden">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4 flex items-center">
+                        <div class="w-6 h-6 bg-purple-100 rounded-lg flex items-center justify-center mr-2">
+                            <i class="fas fa-map-marker-alt text-purple-600 text-sm"></i>
+                        </div>
+                        Zone Géographique
+                    </h3>
+                    
+                    <div id="geographicFields" class="space-y-4">
+                        <!-- Les champs seront ajoutés dynamiquement selon le rôle -->
+                    </div>
                 </div>
             </div>
 
-            <div class="mt-4">
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                    Sélectionner la zone *
-                </label>
-                <select name="roles[${roleIndex}][geographic_id]" required
-                        class="geographic-id w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
-                    <option value="">Sélectionner d'abord le type de zone</option>
-                </select>
+            <!-- Actions -->
+            <div class="flex justify-end space-x-4">
+                <a href="{{ route('admin.users.index') }}" 
+                   class="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                    Annuler
+                </a>
+                <button type="submit" 
+                        id="submitButton"
+                        class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center">
+                    <i class="fas fa-save mr-2"></i>
+                    <span id="submitText">Créer l'Utilisateur</span>
+                    <span id="loadingText" class="hidden">
+                        <i class="fas fa-spinner fa-spin mr-2"></i>
+                        Création en cours...
+                    </span>
+                </button>
             </div>
-        `;
-        
-        rolesContainer.appendChild(roleElement);
-        
-        // Ajouter l'événement de suppression
-        roleElement.querySelector('.remove-role').addEventListener('click', function() {
-            this.closest('.role-item').remove();
-            updateRoleNumbers();
-        });
+        </form>
+    </div>
+</div>
 
-        // Ajouter les événements pour le chargement des entités géographiques
-        const geographicTypeSelect = roleElement.querySelector('.geographic-type');
-        const geographicIdSelect = roleElement.querySelector('.geographic-id');
-        const electionSelect = roleElement.querySelector('select[name*="election_id"]');
+<!-- Toast pour les notifications -->
+<div id="toast" class="fixed top-4 right-4 z-50 hidden">
+    <div class="bg-white border-l-4 border-red-500 shadow-lg rounded-lg p-4 max-w-sm">
+        <div class="flex items-center">
+            <div class="flex-shrink-0">
+                <i class="fas fa-exclamation-circle text-red-500"></i>
+            </div>
+            <div class="ml-3">
+                <p class="text-sm font-medium text-gray-900" id="toast-message"></p>
+            </div>
+            <div class="ml-auto pl-3">
+                <button onclick="hideToast()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
-        geographicTypeSelect.addEventListener('change', () => loadGeographicEntities(geographicTypeSelect, geographicIdSelect, electionSelect));
-        electionSelect.addEventListener('change', () => loadGeographicEntities(geographicTypeSelect, geographicIdSelect, electionSelect));
+<!-- Toast de succès -->
+<div id="success-toast" class="fixed top-4 right-4 z-50 hidden">
+    <div class="bg-white border-l-4 border-green-500 shadow-lg rounded-lg p-4 max-w-sm">
+        <div class="flex items-center">
+            <div class="flex-shrink-0">
+                <i class="fas fa-check-circle text-green-500"></i>
+            </div>
+            <div class="ml-3">
+                <p class="text-sm font-medium text-gray-900" id="success-toast-message"></p>
+            </div>
+            <div class="ml-auto pl-3">
+                <button onclick="hideSuccessToast()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
-        roleIndex++;
-    }
+<!-- Script pour la logique dynamique -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const roleSelect = document.getElementById('roleSelect');
+    const geographicSection = document.getElementById('geographicSection');
+    const geographicFields = document.getElementById('geographicFields');
 
-    function updateRoleNumbers() {
-        const roleItems = rolesContainer.querySelectorAll('.role-item');
-        roleItems.forEach((item, index) => {
-            item.querySelector('h4').textContent = `Rôle ${index + 1}`;
-        });
-    }
-
-    function loadGeographicEntities(typeSelect, idSelect, electionSelect) {
-        const type = typeSelect.value;
-        const electionId = electionSelect.value;
-        
-        if (!type || !electionId) {
-            idSelect.innerHTML = '<option value="">Sélectionner d\'abord le type de zone et l\'élection</option>';
-            return;
+    // Configuration des rôles
+    const roleConfig = {
+        'admin': {
+            showGeographic: false,
+            description: 'Accès global à toutes les fonctionnalités'
+        },
+        'region_supervisor': {
+            showGeographic: true,
+            fields: ['region'],
+            description: 'Supervise une région entière'
+        },
+        'department_supervisor': {
+            showGeographic: true,
+            fields: ['region', 'department'],
+            description: 'Supervise un département spécifique'
+        },
+        'commune_supervisor': {
+            showGeographic: true,
+            fields: ['region', 'department', 'commune'],
+            description: 'Supervise une commune'
+        },
+        'sous_prefecture_supervisor': {
+            showGeographic: true,
+            fields: ['region', 'department', 'sous_prefecture'],
+            description: 'Supervise une sous-préfecture'
+        },
+        'voting_place_supervisor': {
+            showGeographic: true,
+            fields: ['region', 'department', 'parent_type', 'voting_place'],
+            description: 'Supervise un lieu de vote'
+        },
+        'voting_office_supervisor': {
+            showGeographic: true,
+            fields: ['region', 'department', 'parent_type', 'voting_place', 'voting_office'],
+            description: 'Supervise un bureau de vote'
         }
+    };
 
-        fetch(`/admin/api/geographic-entities-users?type=${type}&election_id=${electionId}`)
+    // Gérer le changement de rôle
+    roleSelect.addEventListener('change', function() {
+        const selectedRoleId = this.value;
+        const selectedOption = this.options[this.selectedIndex];
+        const roleName = selectedOption.getAttribute('data-name');
+        
+        console.log('Rôle sélectionné:', roleName); // Debug
+        
+        // Mettre à jour le champ caché du rôle
+        document.getElementById('roleIdInput').value = selectedRoleId;
+        
+        if (roleName && roleConfig[roleName]) {
+            updateGeographicSection(roleConfig[roleName]);
+        } else {
+            hideGeographicSection();
+        }
+    });
+
+    // Gérer la soumission du formulaire
+    document.getElementById('userForm').addEventListener('submit', function(e) {
+        console.log('=== DÉBUT DE LA VALIDATION DU FORMULAIRE ===');
+        
+        // Récupérer tous les champs du formulaire
+        const formData = new FormData(this);
+        const allFormData = {};
+        for (let [key, value] of formData.entries()) {
+            allFormData[key] = value;
+        }
+        
+        console.log('📋 Données du formulaire:', allFormData);
+        
+        const roleId = document.getElementById('roleIdInput').value;
+        const roleSelect = document.getElementById('roleSelect');
+        const selectedOption = roleSelect.options[roleSelect.selectedIndex];
+        const roleName = selectedOption.getAttribute('data-name');
+        
+        console.log('🎭 Informations du rôle:', { 
+            roleId, 
+            roleName, 
+            roleSelectValue: roleSelect.value,
+            selectedOptionText: selectedOption.textContent 
+        });
+        
+        // Vérifier les champs de base
+        const basicFields = ['full_name', 'email', 'password', 'election_id'];
+        const missingBasicFields = [];
+        
+        basicFields.forEach(field => {
+            const value = allFormData[field];
+            console.log(`🔍 Champ ${field}:`, value ? '✓ Présent' : '✗ Manquant');
+            if (!value || value.trim() === '') {
+                missingBasicFields.push(field);
+            }
+        });
+        
+        if (missingBasicFields.length > 0) {
+            e.preventDefault();
+            console.error('❌ Champs de base manquants:', missingBasicFields);
+            showToast(`Champs de base manquants: ${missingBasicFields.join(', ')}`);
+            return false;
+        }
+        
+        if (!roleId) {
+            e.preventDefault();
+            console.error('❌ Aucun rôle sélectionné');
+            showToast('Veuillez sélectionner un rôle');
+            return false;
+        }
+        
+        // Vérifier les champs géographiques selon le rôle
+        if (roleName && roleConfig[roleName] && roleConfig[roleName].showGeographic) {
+            const requiredFields = roleConfig[roleName].fields;
+            let missingFields = [];
+            
+            console.log('🗺️ Vérification des champs géographiques pour le rôle:', roleName);
+            console.log('📝 Champs requis:', requiredFields);
+            
+            requiredFields.forEach(field => {
+                let fieldElement;
+                let fieldName;
+                
+                switch(field) {
+                    case 'region':
+                        fieldElement = document.querySelector('select[name="region_id"]');
+                        fieldName = 'region_id';
+                        break;
+                    case 'department':
+                        fieldElement = document.querySelector('select[name="department_id"]');
+                        fieldName = 'department_id';
+                        break;
+                    case 'commune':
+                        fieldElement = document.querySelector('select[name="commune_id"]');
+                        fieldName = 'commune_id';
+                        break;
+                    case 'sous_prefecture':
+                        fieldElement = document.querySelector('select[name="sous_prefecture_id"]');
+                        fieldName = 'sous_prefecture_id';
+                        break;
+                    case 'parent_type':
+                        fieldElement = document.querySelector('select[name="parent_type"]');
+                        fieldName = 'parent_type';
+                        break;
+                    case 'voting_place':
+                        fieldElement = document.querySelector('select[name="voting_place_id"]');
+                        fieldName = 'voting_place_id';
+                        break;
+                    case 'voting_office':
+                        fieldElement = document.querySelector('select[name="voting_office_id"]');
+                        fieldName = 'voting_office_id';
+                        break;
+                }
+                
+                if (fieldElement) {
+                    const value = fieldElement.value;
+                    console.log(`🔍 Champ géographique ${field} (${fieldName}):`, value ? `✓ ${value}` : '✗ Vide');
+                    
+                    if (!value || value === '') {
+                        missingFields.push(field);
+                    }
+                } else {
+                    console.log(`❌ Élément DOM non trouvé pour ${field}`);
+                    missingFields.push(field);
+                }
+            });
+            
+            if (missingFields.length > 0) {
+                e.preventDefault();
+                console.error('❌ Champs géographiques manquants:', missingFields);
+                showToast(`Veuillez remplir tous les champs requis: ${missingFields.join(', ')}`);
+                return false;
+            }
+        }
+        
+        // Log final des données qui seront envoyées
+        console.log('✅ Validation réussie - Données qui seront envoyées:');
+        console.log('📤 Données finales:', allFormData);
+        
+        // Afficher l'indicateur de chargement
+        showLoadingState();
+        
+        console.log('=== FIN DE LA VALIDATION - FORMULAIRE EN COURS DE SOUMISSION ===');
+    });
+    
+    // Fonction pour afficher l'état de chargement
+    function showLoadingState() {
+        document.getElementById('submitText').classList.add('hidden');
+        document.getElementById('loadingText').classList.remove('hidden');
+        document.getElementById('submitButton').disabled = true;
+    }
+
+    // Fonctions pour gérer les toasts
+    function showToast(message) {
+        document.getElementById('toast-message').textContent = message;
+        document.getElementById('toast').classList.remove('hidden');
+        setTimeout(() => hideToast(), 5000);
+    }
+
+    function hideToast() {
+        document.getElementById('toast').classList.add('hidden');
+    }
+
+    function showSuccessToast(message) {
+        document.getElementById('success-toast-message').textContent = message;
+        document.getElementById('success-toast').classList.remove('hidden');
+        setTimeout(() => hideSuccessToast(), 3000);
+    }
+
+    function hideSuccessToast() {
+        document.getElementById('success-toast').classList.add('hidden');
+    }
+
+    // Mettre à jour la section géographique
+    function updateGeographicSection(config) {
+        console.log('Mise à jour section géographique:', config); // Debug
+        
+        if (config.showGeographic) {
+            geographicSection.classList.remove('hidden');
+            renderGeographicFields(config.fields);
+        } else {
+            hideGeographicSection();
+        }
+    }
+
+    // Masquer la section géographique
+    function hideGeographicSection() {
+        geographicSection.classList.add('hidden');
+        geographicFields.innerHTML = '';
+    }
+
+    // Rendre les champs géographiques
+    function renderGeographicFields(fields) {
+        geographicFields.innerHTML = '';
+        
+        fields.forEach((field, index) => {
+            const fieldDiv = createFieldElement(field, index);
+            geographicFields.appendChild(fieldDiv);
+        });
+        
+        // Charger les régions après avoir créé les champs
+        if (fields.includes('region')) {
+            loadRegions();
+        }
+    }
+
+    // Créer un élément de champ
+    function createFieldElement(field, index) {
+        const div = document.createElement('div');
+        div.className = 'field-container';
+        
+        switch(field) {
+            case 'region':
+                div.innerHTML = createRegionField();
+                break;
+            case 'department':
+                div.innerHTML = createDepartmentField();
+                break;
+            case 'commune':
+                div.innerHTML = createCommuneField();
+                break;
+            case 'sous_prefecture':
+                div.innerHTML = createSousPrefectureField();
+                break;
+            case 'parent_type':
+                div.innerHTML = createParentTypeField();
+                break;
+            case 'voting_place':
+                div.innerHTML = createVotingPlaceField();
+                break;
+            case 'voting_office':
+                div.innerHTML = createVotingOfficeField();
+                break;
+        }
+        
+        return div;
+    }
+
+    // Créer le champ région
+    function createRegionField() {
+        return `
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                Région *
+            </label>
+            <select name="region_id" required
+                    class="region-select w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                <option value="">Sélectionnez une région</option>
+            </select>
+        `;
+    }
+
+    // Créer le champ département
+    function createDepartmentField() {
+        return `
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                Département *
+            </label>
+            <select name="department_id" required
+                    class="department-select w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                <option value="">Sélectionnez un département</option>
+            </select>
+        `;
+    }
+
+    // Créer le champ commune
+    function createCommuneField() {
+        return `
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                Commune *
+            </label>
+            <select name="commune_id" required
+                    class="commune-select w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                <option value="">Sélectionnez une commune</option>
+            </select>
+        `;
+    }
+
+    // Créer le champ sous-préfecture
+    function createSousPrefectureField() {
+        return `
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                Sous-Préfecture *
+            </label>
+            <select name="sous_prefecture_id" required
+                    class="sous-prefecture-select w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                <option value="">Sélectionnez une sous-préfecture</option>
+            </select>
+        `;
+    }
+
+    // Créer le champ type de parent
+    function createParentTypeField() {
+        return `
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                Type de Zone *
+            </label>
+            <select name="parent_type" required
+                    class="parent-type-select w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                <option value="">Sélectionnez le type</option>
+                <option value="commune">Commune</option>
+                <option value="sous_prefecture">Sous-Préfecture</option>
+            </select>
+        `;
+    }
+
+
+    // Créer le champ lieu de vote
+    function createVotingPlaceField() {
+        return `
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                Lieu de Vote *
+            </label>
+            <select name="voting_place_id" required
+                    class="voting-place-select w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                <option value="">Sélectionnez un lieu de vote</option>
+            </select>
+        `;
+    }
+
+    // Créer le champ bureau de vote
+    function createVotingOfficeField() {
+        return `
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                Bureau de Vote *
+            </label>
+            <select name="voting_office_id" required
+                    class="voting-office-select w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                <option value="">Sélectionnez un bureau de vote</option>
+            </select>
+        `;
+    }
+
+    // Charger les régions
+    function loadRegions() {
+        fetch('/api/regions')
             .then(response => response.json())
             .then(data => {
-                idSelect.innerHTML = '<option value="">Sélectionner une zone</option>';
-                data.forEach(entity => {
-                    let name = entity.name;
-                    if (entity.commune) {
-                        name += ` (${entity.commune.name})`;
-                    }
-                    if (entity.voting_place) {
-                        name += ` - ${entity.voting_place.name}`;
-                    }
-                    idSelect.innerHTML += `<option value="${entity.id}">${name}</option>`;
-                });
+                const select = document.querySelector('.region-select');
+                if (select) {
+                    select.innerHTML = '<option value="">Sélectionnez une région</option>';
+                    data.forEach(region => {
+                        select.innerHTML += `<option value="${region.id}">${region.name}</option>`;
+                    });
+                }
             })
-            .catch(error => {
-                console.error('Erreur:', error);
-                idSelect.innerHTML = '<option value="">Erreur lors du chargement</option>';
-            });
+            .catch(error => console.error('Erreur lors du chargement des régions:', error));
     }
+
+    // Charger les départements par région
+    function loadDepartments(regionId) {
+        if (!regionId) return;
+        
+        fetch(`/api/departments/${regionId}`)
+            .then(response => response.json())
+            .then(data => {
+                const select = document.querySelector('.department-select');
+                if (select) {
+                    select.innerHTML = '<option value="">Sélectionnez un département</option>';
+                    data.forEach(department => {
+                        select.innerHTML += `<option value="${department.id}">${department.name}</option>`;
+                    });
+                }
+            })
+            .catch(error => console.error('Erreur lors du chargement des départements:', error));
+    }
+
+    // Charger les communes par département
+    function loadCommunes(departmentId) {
+        if (!departmentId) return;
+        
+        fetch(`/api/communes/${departmentId}`)
+            .then(response => response.json())
+            .then(data => {
+                const select = document.querySelector('.commune-select');
+                if (select) {
+                    select.innerHTML = '<option value="">Sélectionnez une commune</option>';
+                    data.forEach(commune => {
+                        select.innerHTML += `<option value="${commune.id}">${commune.name}</option>`;
+                    });
+                }
+            })
+            .catch(error => console.error('Erreur lors du chargement des communes:', error));
+    }
+
+    // Charger les sous-préfectures par département
+    function loadSousPrefectures(departmentId) {
+        if (!departmentId) return;
+        
+        fetch(`/api/sous-prefectures/${departmentId}`)
+            .then(response => response.json())
+            .then(data => {
+                const select = document.querySelector('.sous-prefecture-select');
+                if (select) {
+                    select.innerHTML = '<option value="">Sélectionnez une sous-préfecture</option>';
+                    data.forEach(sousPrefecture => {
+                        select.innerHTML += `<option value="${sousPrefecture.id}">${sousPrefecture.name}</option>`;
+                    });
+                }
+            })
+            .catch(error => console.error('Erreur lors du chargement des sous-préfectures:', error));
+    }
+
+    // Charger les lieux de vote par département et type
+    function loadVotingPlacesByDepartment(parentType, departmentId) {
+        if (!parentType || !departmentId) return;
+        
+        fetch(`/api/voting-places-by-department/${departmentId}/${parentType}`)
+            .then(response => response.json())
+            .then(data => {
+                const select = document.querySelector('.voting-place-select');
+                if (select) {
+                    select.innerHTML = '<option value="">Sélectionnez un lieu de vote</option>';
+                    data.forEach(votingPlace => {
+                        select.innerHTML += `<option value="${votingPlace.id}">${votingPlace.name}</option>`;
+                    });
+                }
+            })
+            .catch(error => console.error('Erreur lors du chargement des lieux de vote:', error));
+    }
+
+    // Charger les lieux de vote (ancienne fonction gardée pour compatibilité)
+    function loadVotingPlaces(parentType, parentId) {
+        if (!parentType || !parentId) return;
+        
+        fetch(`/api/voting-places/${parentId}/${parentType}`)
+            .then(response => response.json())
+            .then(data => {
+                const select = document.querySelector('.voting-place-select');
+                if (select) {
+                    select.innerHTML = '<option value="">Sélectionnez un lieu de vote</option>';
+                    data.forEach(votingPlace => {
+                        select.innerHTML += `<option value="${votingPlace.id}">${votingPlace.name}</option>`;
+                    });
+                }
+            })
+            .catch(error => console.error('Erreur lors du chargement des lieux de vote:', error));
+    }
+
+    // Charger les bureaux de vote
+    function loadVotingOffices(votingPlaceId) {
+        if (!votingPlaceId) return;
+        
+        fetch(`/api/voting-offices/${votingPlaceId}`)
+            .then(response => response.json())
+            .then(data => {
+                console.log('Données bureaux de vote reçues:', data); // Debug
+                
+                const select = document.querySelector('.voting-office-select');
+                if (select) {
+                    select.innerHTML = '<option value="">Sélectionnez un bureau de vote</option>';
+                    
+                    // Vérifier si data est un tableau
+                    const offices = Array.isArray(data) ? data : (data.data || []);
+                    
+                    offices.forEach(votingOffice => {
+                        select.innerHTML += `<option value="${votingOffice.id}">${votingOffice.name}</option>`;
+                    });
+                }
+            })
+            .catch(error => console.error('Erreur lors du chargement des bureaux de vote:', error));
+    }
+
+    // Événements pour les dépendances
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('region-select')) {
+            loadDepartments(e.target.value);
+        } else if (e.target.classList.contains('department-select')) {
+            loadCommunes(e.target.value);
+            loadSousPrefectures(e.target.value);
+        } else if (e.target.classList.contains('parent-type-select')) {
+            const parentType = e.target.value;
+            const departmentId = document.querySelector('.department-select').value;
+            
+            if (parentType && departmentId) {
+                // Charger les lieux de vote selon le type et le département
+                loadVotingPlacesByDepartment(parentType, departmentId);
+            }
+        } else if (e.target.classList.contains('voting-place-select')) {
+            loadVotingOffices(e.target.value);
+        }
+    });
 });
 </script>
-@endpush
 @endsection
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -31,11 +31,14 @@ class CountingController extends Controller
         // Recharger comme collection Eloquent avec eager loading (pour éviter l'erreur load sur Collection)
         $votingPlaces = \App\Models\VotingPlace::with([
             'votingOffices' => function($query) {
-                $query->withCount(['votingCounts as today_count' => function($q) {
+                $query->withSum(['votingCounts as today_count' => function($q) {
                     $q->whereDate('counted_at', today());
+                }], 'count_value')
+                ->with(['votingCounts' => function($q) {
+                    $q->whereDate('counted_at', today())->latest('counted_at')->limit(1);
                 }]);
             },
-            'commune.sousPrefecture.department.region'
+            'commune.department.region'
         ])->whereIn('id', $votingPlaceIds)->get();
 
         // Récupérer ou créer une session de comptage pour aujourd'hui
@@ -51,13 +54,53 @@ class CountingController extends Controller
     {
         $user = Auth::user();
         
-        // Vérifier que le bureau de vote est assigné au superviseur
+        // Vérifier que le bureau de vote est assigné au superviseur (ou admin)
         $votingOffice = \App\Models\VotingOffice::findOrFail($votingOfficeId);
         $assignedOffices = $user->getAssignedVotingOffices($votingOffice->votingPlace->election_id);
         
-        if (!$assignedOffices->contains('id', $votingOfficeId)) {
+        // Admin a accès à tous les bureaux
+        if (!$user->isAdmin() && !$assignedOffices->contains('id', $votingOfficeId)) {
             return response()->json(['error' => 'Non autorisé'], 403);
         }
+
+        // Validation des données
+        $request->validate([
+            'count_value' => 'required|integer|min:1|max:1000',
+            'notes' => 'nullable|string|max:500',
+            'total_type' => 'required|in:increment,set_total'
+        ]);
+
+        $countValue = $request->count_value ?? 1;
+        $notes = $request->notes;
+        $totalType = $request->total_type ?? 'increment';
+
+        // Calculer le total actuel pour validation
+        $currentTotal = VotingCount::where('voting_office_id', $votingOfficeId)
+            ->whereDate('counted_at', today())
+            ->sum('count_value');
+
+        // Récupérer la population électorale du bureau
+        $registeredVoters = $votingOffice->registered_voters;
+
+        // Calculer le nouveau total après l'opération
+        $newTotal = ($totalType === 'set_total') ? $countValue : ($currentTotal + $countValue);
+
+        // Vérifier qu'on ne dépasse pas la population électorale
+        if ($newTotal > $registeredVoters) {
+            return response()->json([
+                'error' => "Impossible d'ajouter $countValue votes. Le total ($newTotal) dépasserait la population électorale ($registeredVoters votants inscrits)"
+            ], 422);
+        }
+
+        // Si c'est un set_total, vérifier qu'il n'est pas inférieur au total actuel
+        if ($totalType === 'set_total' && $countValue < $currentTotal) {
+            return response()->json([
+                'error' => "Le nouveau total ($countValue) ne peut pas être inférieur au total actuel ($currentTotal)"
+            ], 422);
+        }
+
+        // Calculer la valeur à ajouter
+        $valueToAdd = ($totalType === 'set_total') ? ($countValue - $currentTotal) : $countValue;
 
         // Récupérer ou créer une session de comptage
         $election = Election::where('is_active', true)->first();
@@ -67,13 +110,14 @@ class CountingController extends Controller
         $votingCount = VotingCount::create([
             'voting_office_id' => $votingOfficeId,
             'counted_by' => $user->id,
-            'count_value' => 1,
+            'count_value' => $valueToAdd,
             'counted_at' => now(),
             'count_session_id' => $countSession->id,
+            'notes' => $notes,
         ]);
 
-        // Calculer le total actuel pour ce bureau
-        $totalToday = VotingCount::where('voting_office_id', $votingOfficeId)
+        // Calculer les nouveaux totaux
+        $newTotalToday = VotingCount::where('voting_office_id', $votingOfficeId)
             ->whereDate('counted_at', today())
             ->sum('count_value');
 
@@ -86,10 +130,51 @@ class CountingController extends Controller
 
         return response()->json([
             'success' => true,
-            'total_today' => $totalToday,
+            'total_today' => $newTotalToday,
             'total_current_hour' => $totalCurrentHour,
             'last_count_time' => $votingCount->counted_at->format('H:i:s'),
-            'count_id' => $votingCount->id
+            'count_id' => $votingCount->id,
+            'value_added' => $valueToAdd,
+            'operation_type' => $totalType,
+            'registered_voters' => $votingOffice->registered_voters,
+            'participation_rate' => $votingOffice->registered_voters > 0 ? round(($newTotalToday / $votingOffice->registered_voters) * 100, 1) : 0,
+        ]);
+    }
+
+    /**
+     * Obtenir l'historique des comptages d'un bureau de vote
+     */
+    public function getOfficeHistory($votingOfficeId)
+    {
+        $user = Auth::user();
+        
+        // Vérifier les permissions
+        $votingOffice = \App\Models\VotingOffice::findOrFail($votingOfficeId);
+        $assignedOffices = $user->getAssignedVotingOffices($votingOffice->votingPlace->election_id);
+        
+        if (!$assignedOffices->contains('id', $votingOfficeId)) {
+            return response()->json(['error' => 'Non autorisé'], 403);
+        }
+
+        $history = VotingCount::where('voting_office_id', $votingOfficeId)
+            ->with('countedBy')
+            ->orderBy('counted_at', 'desc')
+            ->limit(20)
+            ->get()
+            ->map(function($count) {
+                return [
+                    'id' => $count->id,
+                    'count_value' => $count->count_value,
+                    'counted_at' => $count->counted_at->format('d/m/Y H:i:s'),
+                    'counted_by' => $count->countedBy->name ?? 'Inconnu',
+                    'notes' => $count->notes,
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'history' => $history,
+            'office_name' => $votingOffice->name,
         ]);
     }
 

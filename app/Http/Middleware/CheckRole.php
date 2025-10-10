@@ -26,7 +26,10 @@ class CheckRole
             return redirect()->route('login')->with('error', 'Votre compte a été désactivé.');
         }
 
-        if (!in_array($user->role, $roles)) {
+        $userRoles = $user->getActiveRoles()->pluck('name')->toArray();
+        $hasRequiredRole = !empty(array_intersect($userRoles, $roles));
+        
+        if (!$hasRequiredRole) {
             abort(403, 'Accès non autorisé. Rôle requis : ' . implode(' ou ', $roles));
         }
 

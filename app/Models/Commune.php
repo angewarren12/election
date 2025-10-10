@@ -12,8 +12,7 @@ class Commune extends Model
     protected $fillable = [
         'name',
         'code',
-        'department_id', // Maintenu pour compatibilité avec la base de données existante
-        'sous_prefecture_id',
+        'department_id',
         'description',
         'is_active'
     ];
@@ -23,21 +22,20 @@ class Commune extends Model
     ];
 
     /**
-     * Get the sous prefecture that owns the commune.
-     * HIÉRARCHIE CORRECTE: Commune → Sous-préfecture → Département → Région
-     */
-    public function sousPrefecture()
-    {
-        return $this->belongsTo(SousPrefecture::class);
-    }
-
-    /**
-     * Get the department that owns the commune (via sous-prefecture).
-     * Note: Relation indirecte pour compatibilité.
+     * Get the department that owns the commune.
+     * HIÉRARCHIE CORRECTE: Commune → Département → Région
      */
     public function department()
     {
         return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * Get the region that owns the commune (via department).
+     */
+    public function region()
+    {
+        return $this->hasOneThrough(Region::class, Department::class, 'id', 'id', 'department_id', 'region_id');
     }
 
     /**

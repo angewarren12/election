@@ -1,177 +1,105 @@
 @extends('layouts.dashboard-v2')
 
-@section('title', 'Détails de la Sous-Préfecture - ' . $sousPrefecture->name)
+@section('title', 'Détails de la Sous-Préfecture')
 
 @section('content')
-<div class="space-y-6">
-    <!-- En-tête avec breadcrumb -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <nav class="flex mb-4" aria-label="Breadcrumb">
-                <ol class="inline-flex items-center space-x-1 md:space-x-3">
-                    <li class="inline-flex items-center">
-                        <a href="{{ route('hierarchy.index') }}" class="text-gray-700 hover:text-blue-600">
-                            <i class="fas fa-home mr-2"></i>Hiérarchie
-                        </a>
-                    </li>
-                    <li>
-                        <div class="flex items-center">
-                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                            <a href="{{ route('hierarchy.regions.show', $sousPrefecture->department->region) }}" class="text-gray-700 hover:text-blue-600">{{ $sousPrefecture->department->region->name }}</a>
-                        </div>
-                    </li>
-                    <li>
-                        <div class="flex items-center">
-                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                            <a href="{{ route('hierarchy.departments.show', $sousPrefecture->department) }}" class="text-gray-700 hover:text-blue-600">{{ $sousPrefecture->department->name }}</a>
-                        </div>
-                    </li>
-                    <li>
-                        <div class="flex items-center">
-                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                            <a href="{{ route('hierarchy.sous-prefectures') }}" class="text-gray-700 hover:text-blue-600">Sous-préfectures</a>
-                        </div>
-                    </li>
-                    <li aria-current="page">
-                        <div class="flex items-center">
-                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                            <span class="text-gray-500">{{ $sousPrefecture->name }}</span>
-                        </div>
-                    </li>
-                </ol>
-            </nav>
-            
-            <h1 class="text-3xl font-bold text-gray-900">{{ $sousPrefecture->name }}</h1>
-            <p class="mt-2 text-gray-600">Code: {{ $sousPrefecture->code }} - Département: {{ $sousPrefecture->department->name }}</p>
-            @if($sousPrefecture->description)
-                <p class="mt-2 text-gray-700">{{ $sousPrefecture->description }}</p>
-            @endif
-        </div>
-        
-        <div class="mt-4 sm:mt-0 flex space-x-3">
-            <a href="{{ route('hierarchy.departments.show', $sousPrefecture->department) }}" 
-               class="flex items-center px-4 py-2 text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors duration-200">
-                <i class="fas fa-arrow-left mr-2"></i>Retour au département
-            </a>
-        </div>
-    </div>
-
-    <!-- Statistiques de la sous-préfecture -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="metro-card">
-            <div class="p-6">
-                <div class="flex items-center">
-                    <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mr-4">
-                        <i class="fas fa-city text-purple-600 text-xl"></i>
-                    </div>
-                    <div>
-                        <p class="text-sm font-medium text-gray-500">Communes</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ $totalCommunes }}</p>
-                    </div>
-                </div>
+<div class="container mx-auto px-4 py-6">
+    <!-- En-tête avec informations de la sous-prefecture -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">SOUS PREFECTURE DE {{ $sousPrefecture->name }}</h1>
+                <p class="text-sm text-gray-600 mt-1">
+                    <span class="font-semibold">Code:</span> {{ $sousPrefecture->code }}
+                </p>
             </div>
-        </div>
-        
-        <div class="metro-card">
-            <div class="p-6">
-                <div class="flex items-center">
-                    <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center mr-4">
-                        <i class="fas fa-map-marker-alt text-red-600 text-xl"></i>
-                    </div>
-                    <div>
-                        <p class="text-sm font-medium text-gray-500">Lieux de vote</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ $totalVotingPlaces }}</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Liste des communes -->
-    <div class="metro-card">
-        <div class="px-6 py-4 border-b border-gray-200">
-            <div class="flex items-center justify-between">
-                <h2 class="text-xl font-semibold text-gray-900 flex items-center">
-                    <i class="fas fa-city text-purple-600 mr-3"></i>
-                    Communes de la sous-préfecture {{ $sousPrefecture->name }}
-                </h2>
-                <a href="{{ route('hierarchy.sous-prefectures.communes.create', $sousPrefecture) }}" 
-                   class="inline-flex items-center px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-xl transition-colors duration-200">
-                    <i class="fas fa-plus mr-2"></i>Créer une commune
+            <div class="flex space-x-2">
+                <a href="{{ route('hierarchy.sous-prefectures.voting-places.create', $sousPrefecture) }}" 
+                   class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                    <i class="fas fa-plus mr-2"></i>Ajouter Lieu de Vote
+                </a>
+                <a href="{{ route('hierarchy.sous-prefectures') }}" 
+                   class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i>Retour
                 </a>
             </div>
         </div>
-        
-        <div class="p-6">
-            @if($sousPrefecture->communes->count() > 0)
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    @foreach($sousPrefecture->communes as $commune)
-                    <div class="metro-card group hover:shadow-lg transition-all duration-300">
-                        <div class="p-6">
-                            <div class="flex items-start justify-between mb-4">
-                                <div class="flex-1">
-                                    <h3 class="text-lg font-bold text-gray-900 mb-1">{{ $commune->name }}</h3>
-                                    <p class="text-sm text-gray-600">Code: {{ $commune->code }}</p>
-                                </div>
-                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium {{ $commune->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
-                                    {{ $commune->is_active ? 'Actif' : 'Inactif' }}
-                                </span>
-                            </div>
-                            
-                            <div class="space-y-2 mb-4">
-                                <div class="flex items-center text-sm text-gray-600">
-                                    <i class="fas fa-map-marker-alt mr-2 text-red-500"></i>
-                                    <span>{{ $commune->votingPlaces->count() }} lieu(x) de vote</span>
-                                </div>
-                                @if($commune->description)
-                                    <p class="text-sm text-gray-600 line-clamp-2">{{ $commune->description }}</p>
-                                @endif
-                            </div>
-                            
-                            <div class="flex justify-between items-center">
-                                <a href="{{ route('hierarchy.communes.show', $commune) }}" 
-                                   class="text-purple-600 hover:text-purple-800 text-sm font-medium">
-                                    Voir détails <i class="fas fa-arrow-right ml-1"></i>
-                                </a>
-                                <button onclick="openCommuneEditModal({{ $commune->id }}, '{{ $commune->name }}', '{{ $commune->code }}', {{ $commune->department_id }}, {{ $commune->sous_prefecture_id }}, '{{ $commune->description }}', {{ $commune->is_active ? 'true' : 'false' }})" 
-                                        class="text-gray-600 hover:text-gray-800 text-sm">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                            </div>
-                        </div>
+
+        <!-- Hiérarchie géographique -->
+        <div class="bg-gray-50 rounded-lg p-4 mb-4">
+            <h3 class="text-sm font-semibold text-gray-700 mb-2">Hiérarchie géographique</h3>
+            <div class="flex items-center space-x-2 text-sm text-gray-600">
+                <span class="font-medium">{{ $sousPrefecture->department->region->name }}</span>
+                <i class="fas fa-chevron-right text-gray-400"></i>
+                <span class="font-medium">{{ $sousPrefecture->department->name }}</span>
+                <i class="fas fa-chevron-right text-gray-400"></i>
+                <span class="font-medium text-blue-600">{{ $sousPrefecture->name }}</span>
+            </div>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-blue-50 rounded-lg p-4">
+                <div class="flex items-center">
+                    <div class="p-2 bg-blue-100 rounded-lg">
+                        <i class="fas fa-map-marker-alt text-blue-600"></i>
                     </div>
-                    @endforeach
-                </div>
-            @else
-                <div class="text-center py-12">
-                    <div class="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                        <i class="fas fa-city text-2xl text-gray-400"></i>
+                    <div class="ml-3">
+                        <p class="text-sm font-medium text-gray-600">Lieux de Vote</p>
+                        <p class="text-2xl font-bold text-blue-600">{{ $totalVotingPlaces }}</p>
+                        <p class="text-xs text-gray-500">
+                            Lieux directs de la sous-préfecture
+                        </p>
                     </div>
-                    <h3 class="text-lg font-semibold text-gray-900 mb-2">Aucune commune trouvée</h3>
-                    <p class="text-gray-600 mb-6">Cette sous-préfecture ne contient pas encore de communes.</p>
-                    <a href="{{ route('hierarchy.sous-prefectures.communes.create', $sousPrefecture) }}" 
-                       class="inline-flex items-center px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-xl transition-colors duration-200">
-                        <i class="fas fa-plus mr-2"></i>Créer une commune
-                    </a>
                 </div>
-            @endif
+            </div>
+
+            <div class="bg-green-50 rounded-lg p-4">
+                <div class="flex items-center">
+                    <div class="p-2 bg-green-100 rounded-lg">
+                        <i class="fas fa-building text-green-600"></i>
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm font-medium text-gray-600">Bureaux de Vote</p>
+                        <p class="text-2xl font-bold text-green-600">{{ $totalVotingOffices }}</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
+
+    <!-- Lieux de vote directs de la sous-prefecture -->
+    @if($sousPrefecture->votingPlaces->count() > 0)
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">
+            <i class="fas fa-map-marker-alt text-blue-600 mr-2"></i>
+            Lieux de Vote  ({{ $sousPrefecture->votingPlaces->count() }})
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            @foreach($sousPrefecture->votingPlaces as $votingPlace)
+            <div class="border rounded-lg p-4 hover:shadow-md transition-shadow">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-semibold text-gray-900">{{ $votingPlace->name }}</h3>
+                    <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
+                        Direct
+                    </span>
+                </div>
+                <p class="text-sm text-gray-600 mb-2">{{ $votingPlace->address }}</p>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-500">
+                        <i class="fas fa-building mr-1"></i>
+                        {{ $votingPlace->votingOffices->count() }} bureau(s)
+                    </span>
+                    <span class="text-gray-500">
+                        <i class="fas fa-vote-yea mr-1"></i>
+                        {{ $votingPlace->votingOffices->sum('voters_count') }} inscrits
+                    </span>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
 </div>
-
-<!-- Commune Modal -->
-@include('components.modals.commune-modal')
-
-<!-- Confirmation Modal -->
-@include('components.modals.confirmation-modal')
-
-@push('scripts')
-<script>
-    // Test de la fonction globale
-    console.log('Fonction openCommuneCreateModal disponible:', typeof window.openCommuneCreateModal);
-    
-    // La fonction est maintenant définie globalement dans le modal
-    // Pas besoin de la redéfinir ici
-</script>
-@endpush
 @endsection

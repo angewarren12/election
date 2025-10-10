@@ -24,8 +24,6 @@ class RoleManagementController extends Controller
     public function index()
     {
         $users = User::with([
-            'userRoles.role', 
-            'userRoles.election',
             'geographicAssignments.election', 
             'geographicAssignments.role'
         ])

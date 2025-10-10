@@ -15,17 +15,15 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
-
         // Exécuter les seeders pour les données de base
         $this->call([
             RoleSeeder::class,
             ElectionTypeSeeder::class,
             CompleteHierarchySeeder::class,
             AdminUserSeeder::class,
+            BagueVotingPlacesSeeder::class,
+            TestSupervisorsSeeder::class,
+            UpdateVotingOfficesPopulationSeeder::class,
         ]);
     }
 }

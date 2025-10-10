@@ -4,7 +4,8 @@
 @section('page-title', 'Gestion des Départements')
 
 @section('content')
-<div class="space-y-6">
+<div class="container mx-auto px-4 py-6">
+    <div class="space-y-6">
     <!-- Header Section -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -56,6 +57,10 @@
                          x-transition:leave-end="transform opacity-0 scale-95"
                          class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg ring-1 ring-black ring-opacity-5 z-10">
                         <div class="py-1">
+                            <a href="{{ route('hierarchy.departments.show', $department) }}" 
+                               class="flex items-center w-full px-4 py-2 text-sm text-blue-700 hover:bg-blue-50">
+                                <i class="fas fa-eye mr-3 text-blue-500"></i>Voir détails
+                            </a>
                             <button onclick="openDepartmentEditModal({{ $department->id }}, '{{ $department->name }}', '{{ $department->code }}', {{ $department->region_id }}, '{{ $department->description }}', {{ $department->is_active ? 'true' : 'false' }})" 
                                     class="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                 <i class="fas fa-edit mr-3 text-indigo-500"></i>Modifier
@@ -163,4 +168,6 @@
     }
 </script>
 @endpush
+    </div>
+</div>
 @endsection

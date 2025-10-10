@@ -97,4 +97,86 @@ class VotingOffice extends Model
     {
         return $this->hasMany(VoterRegistration::class);
     }
+
+    /**
+     * Get the participation rate for this office today.
+     */
+    public function getParticipationRateAttribute()
+    {
+        if ($this->registered_voters <= 0) {
+            return 0;
+        }
+        
+        $todayTotal = $this->getTodayTotalAttribute();
+        return round(($todayTotal / $this->registered_voters) * 100, 2);
+    }
+
+    /**
+     * Get the participation rate for this office in the current hour.
+     */
+    public function getCurrentHourParticipationRateAttribute()
+    {
+        if ($this->registered_voters <= 0) {
+            return 0;
+        }
+        
+        $currentHourTotal = $this->getCurrentHourTotalAttribute();
+        return round(($currentHourTotal / $this->registered_voters) * 100, 2);
+    }
+
+    /**
+     * Get the participation rate between specific hours.
+     */
+    public function getParticipationRateBetweenHours($startHour, $endHour)
+    {
+        if ($this->registered_voters <= 0) {
+            return 0;
+        }
+        
+        $totalBetweenHours = $this->getTotalBetweenHours($startHour, $endHour);
+        return round(($totalBetweenHours / $this->registered_voters) * 100, 2);
+    }
+
+    /**
+     * Get formatted participation rate with percentage symbol.
+     */
+    public function getFormattedParticipationRateAttribute()
+    {
+        return $this->getParticipationRateAttribute() . '%';
+    }
+
+    /**
+     * Get participation status (low, medium, high).
+     */
+    public function getParticipationStatusAttribute()
+    {
+        $rate = $this->getParticipationRateAttribute();
+        
+        if ($rate < 30) {
+            return 'low';
+        } elseif ($rate < 70) {
+            return 'medium';
+        } else {
+            return 'high';
+        }
+    }
+
+    /**
+     * Get participation status color for UI.
+     */
+    public function getParticipationStatusColorAttribute()
+    {
+        $status = $this->getParticipationStatusAttribute();
+        
+        switch ($status) {
+            case 'low':
+                return 'text-red-600 bg-red-100';
+            case 'medium':
+                return 'text-yellow-600 bg-yellow-100';
+            case 'high':
+                return 'text-green-600 bg-green-100';
+            default:
+                return 'text-gray-600 bg-gray-100';
+        }
+    }
 }

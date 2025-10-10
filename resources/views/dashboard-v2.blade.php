@@ -431,25 +431,10 @@
     const trendDismissBtnV2 = document.getElementById('dismissNotification');
     let currentTrendRequestIdV2 = null;
 
-    // Fonction pour vérifier les nouvelles notifications
+    // Fonction pour vérifier les nouvelles notifications (désactivée - API non implémentée)
     function checkForNewNotificationsV2() {
-        fetch('/api/trends/notifications/unread', {
-            method: 'GET',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.notifications && data.notifications.length > 0) {
-                const notification = data.notifications[0];
-                showNotificationModalV2(notification);
-            }
-        })
-        .catch(error => {
-            console.error('Erreur lors de la vérification des notifications:', error);
-        });
+        // API non implémentée - fonction désactivée pour éviter les erreurs 404
+        console.log('Vérification des notifications désactivée - API non implémentée');
     }
 
     // Fonction pour afficher le modal de notification

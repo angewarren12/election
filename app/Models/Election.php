@@ -58,10 +58,10 @@ class Election extends Model
     }
 
     /**
-     * Get the user roles for this election.
+     * Get the user geographic assignments for this election.
      */
-    public function userRoles()
+    public function userGeographicAssignments()
     {
-        return $this->hasMany(UserRole::class);
+        return $this->hasMany(UserGeographicAssignment::class);
     }
 }

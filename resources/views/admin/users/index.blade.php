@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Gestion des Utilisateurs')
 
@@ -7,11 +7,11 @@
 
 @section('page-actions')
 @if(auth()->user()->isAdmin())
-<button onclick="openCreateUserModal()" 
-        class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors duration-200 flex items-center gap-2">
+<a href="{{ route('admin.users.create') }}" 
+   class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors duration-200 flex items-center gap-2">
     <i class="fas fa-plus"></i>
     Nouvel Utilisateur
-</button>
+</a>
 @endif
 @endsection
 
@@ -75,7 +75,7 @@
                 </div>
                 <div class="ml-4">
                     <p class="text-sm font-medium text-gray-600">Superviseurs</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $users->filter(function($user) { return $user->userRoles->where('role.name', 'like', '%supervisor%')->count() > 0; })->count() }}</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ $users->filter(function($user) { return $user->geographicAssignments->where('role.name', 'like', '%supervisor%')->count() > 0; })->count() }}</p>
                 </div>
             </div>
         </div>
@@ -129,10 +129,10 @@
                             </td>
                             <td class="px-6 py-4">
                                 <div class="flex flex-wrap gap-1">
-                                    @forelse($user->userRoles as $userRole)
+                                    @forelse($user->geographicAssignments as $assignment)
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
-                                            {{ $userRole->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
-                                            {{ $userRole->role->display_name }}
+                                            {{ $assignment->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                                            {{ $assignment->role->display_name }}
                                         </span>
                                     @empty
                                         <span class="text-gray-500 text-sm">Aucun rôle</span>
@@ -140,12 +140,12 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4">
-                                @if($user->userRoles->count() > 0)
+                                @if($user->geographicAssignments->count() > 0)
                                     <div class="flex flex-wrap gap-1">
-                                        @foreach($user->userRoles as $userRole)
-                                            @if($userRole->election)
+                                        @foreach($user->geographicAssignments as $assignment)
+                                            @if($assignment->election)
                                                 <span class="inline-flex items-center px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">
-                                                    {{ $userRole->election->name }}
+                                                    {{ $assignment->election->name }}
                                                 </span>
                                             @endif
                                         @endforeach

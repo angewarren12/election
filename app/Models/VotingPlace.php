@@ -14,6 +14,7 @@ class VotingPlace extends Model
         'address',
         'election_id',
         'commune_id',
+        'sous_prefecture_id',
         'latitude',
         'longitude',
         'description',
@@ -32,6 +33,53 @@ class VotingPlace extends Model
     public function commune()
     {
         return $this->belongsTo(Commune::class);
+    }
+
+    /**
+     * Get the sous prefecture that owns the voting place.
+     */
+    public function sousPrefecture()
+    {
+        return $this->belongsTo(SousPrefecture::class);
+    }
+
+    /**
+     * Get the circumscription (commune or sous-prefecture) that owns the voting place.
+     */
+    public function circumscription()
+    {
+        if ($this->commune_id) {
+            return $this->commune();
+        } elseif ($this->sous_prefecture_id) {
+            return $this->sousPrefecture();
+        }
+        return null;
+    }
+
+    /**
+     * Get the circumscription type (commune or sous-prefecture).
+     */
+    public function getCircumscriptionTypeAttribute()
+    {
+        if ($this->commune_id) {
+            return 'commune';
+        } elseif ($this->sous_prefecture_id) {
+            return 'sous-prefecture';
+        }
+        return null;
+    }
+
+    /**
+     * Get the circumscription name.
+     */
+    public function getCircumscriptionNameAttribute()
+    {
+        if ($this->commune_id && $this->commune) {
+            return $this->commune->name;
+        } elseif ($this->sous_prefecture_id && $this->sousPrefecture) {
+            return $this->sousPrefecture->name;
+        }
+        return null;
     }
 
     /**

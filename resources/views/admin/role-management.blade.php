@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.dashboard-v2')
 
 @section('title', 'Gestion des Rôles')
 
@@ -65,10 +65,10 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex flex-wrap gap-1">
-                                    @forelse($user->userRoles as $userRole)
+                                    @forelse($user->geographicAssignments as $assignment)
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
-                                            {{ $userRole->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
-                                            {{ $userRole->role->display_name }}
+                                            {{ $assignment->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                                            {{ $assignment->role->display_name }}
                                         </span>
                                     @empty
                                         <span class="text-gray-500 text-sm">Aucun rôle</span>
@@ -76,12 +76,12 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                @if($user->userRoles->count() > 0)
+                                @if($user->geographicAssignments->count() > 0)
                                     <div class="flex flex-wrap gap-1">
-                                        @foreach($user->userRoles as $userRole)
-                                            @if($userRole->election)
+                                        @foreach($user->geographicAssignments as $assignment)
+                                            @if($assignment->election)
                                                 <span class="inline-flex items-center px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">
-                                                    {{ $userRole->election->name }}
+                                                    {{ $assignment->election->name }}
                                                 </span>
                                             @endif
                                         @endforeach
@@ -123,9 +123,9 @@
                                         <i class="fas fa-eye"></i>
                                     </a>
                                     
-                                    @foreach($user->userRoles as $userRole)
-                                        @if($userRole->is_active)
-                                            <form method="POST" action="{{ route('admin.user-roles.deactivate', $userRole->id) }}" class="inline">
+                                    @foreach($user->geographicAssignments as $assignment)
+                                        @if($assignment->is_active)
+                                            <form method="POST" action="{{ route('admin.user-roles.deactivate', $assignment->id) }}" class="inline">
                                                 @csrf
                                                 <button type="submit" 
                                                         class="text-red-600 hover:text-red-900"
@@ -134,7 +134,7 @@
                                                 </button>
                                             </form>
                                         @else
-                                            <form method="POST" action="{{ route('admin.user-roles.activate', $userRole->id) }}" class="inline">
+                                            <form method="POST" action="{{ route('admin.user-roles.activate', $assignment->id) }}" class="inline">
                                                 @csrf
                                                 <button type="submit" 
                                                         class="text-green-600 hover:text-green-900"

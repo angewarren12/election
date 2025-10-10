@@ -36,77 +36,35 @@ class RoleSeeder extends Seeder
                 'is_active' => true,
             ],
             [
+                'name' => 'sous_prefecture_supervisor',
+                'display_name' => 'Superviseur Sous-Préfecture',
+                'description' => 'Supervise une ou plusieurs sous-préfectures',
+                'level' => 4,
+                'is_active' => true,
+            ],
+            [
                 'name' => 'commune_supervisor',
                 'display_name' => 'Superviseur Communal',
                 'description' => 'Supervise une ou plusieurs communes',
-                'level' => 4,
+                'level' => 5,
                 'is_active' => true,
             ],
             [
                 'name' => 'voting_place_supervisor',
                 'display_name' => 'Superviseur de Lieu de Vote',
                 'description' => 'Supervise un ou plusieurs lieux de vote',
-                'level' => 5,
+                'level' => 6,
                 'is_active' => true,
             ],
             [
                 'name' => 'voting_office_supervisor',
                 'display_name' => 'Superviseur de Bureau de Vote',
                 'description' => 'Supervise un ou plusieurs bureaux de vote',
-                'level' => 6,
+                'level' => 7,
                 'is_active' => true,
             ],
         ];
 
-        foreach ($roles as $roleData) {
-            Role::updateOrCreate(
-                ['name' => $roleData['name']],
-                $roleData
-            );
-        }
-    }
-}
-                'display_name' => 'Administrateur',
-                'description' => 'Accès complet au système',
-                'level' => 1,
-                'is_active' => true,
-            ],
-            [
-                'name' => 'region_supervisor',
-                'display_name' => 'Superviseur Régional',
-                'description' => 'Supervise une ou plusieurs régions',
-                'level' => 2,
-                'is_active' => true,
-            ],
-            [
-                'name' => 'department_supervisor',
-                'display_name' => 'Superviseur Départemental',
-                'description' => 'Supervise un ou plusieurs départements',
-                'level' => 3,
-                'is_active' => true,
-            ],
-            [
-                'name' => 'commune_supervisor',
-                'display_name' => 'Superviseur Communal',
-                'description' => 'Supervise une ou plusieurs communes',
-                'level' => 4,
-                'is_active' => true,
-            ],
-            [
-                'name' => 'voting_place_supervisor',
-                'display_name' => 'Superviseur de Lieu de Vote',
-                'description' => 'Supervise un ou plusieurs lieux de vote',
-                'level' => 5,
-                'is_active' => true,
-            ],
-            [
-                'name' => 'voting_office_supervisor',
-                'display_name' => 'Superviseur de Bureau de Vote',
-                'description' => 'Supervise un ou plusieurs bureaux de vote',
-                'level' => 6,
-                'is_active' => true,
-            ],
-        ];
         foreach ($roles as $roleData) {
             Role::updateOrCreate(
                 ['name' => $roleData['name']],

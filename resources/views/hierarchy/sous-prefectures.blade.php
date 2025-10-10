@@ -1,7 +1,8 @@
 @extends('layouts.dashboard-v2')
 
 @section('content')
-<div class="space-y-6">
+<div class="container mx-auto px-4 py-6">
+    <div class="space-y-6">
     <!-- En-tête de la page -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -81,12 +82,19 @@
                         </div>
                     </div>
                     <div class="flex items-center space-x-1">
+                        <a href="{{ route('hierarchy.sous-prefectures.details', $sousPrefecture) }}" 
+                           class="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                           title="Voir détails">
+                            <i class="fas fa-eye"></i>
+                        </a>
                         <button onclick="openSousPrefectureEditModal({{ $sousPrefecture->id }}, '{{ $sousPrefecture->name }}', '{{ $sousPrefecture->code }}', {{ $sousPrefecture->department_id }}, '{{ $sousPrefecture->description }}', {{ $sousPrefecture->is_active ? 'true' : 'false' }})" 
-                                class="p-2 text-gray-400 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition-colors">
+                                class="p-2 text-gray-400 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition-colors"
+                                title="Modifier">
                             <i class="fas fa-edit"></i>
                         </button>
                         <button onclick="deleteSousPrefecture({{ $sousPrefecture->id }})" 
-                                class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                                class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Supprimer">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
@@ -173,4 +181,6 @@ function deleteSousPrefecture(id) {
     }
 }
 </script>
+    </div>
+</div>
 @endsection

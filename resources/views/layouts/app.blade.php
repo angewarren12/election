@@ -287,7 +287,7 @@
     @stack('scripts')
 </body>
 </html>
-
+        
         @media (min-width: 1024px) {
             .lg\:grid-cols-3 {
                 grid-template-columns: repeat(3, minmax(0, 1fr));

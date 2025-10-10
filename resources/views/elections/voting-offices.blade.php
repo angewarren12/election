@@ -3,6 +3,81 @@
 @section('title', request('voting_place_id') && $votingPlaces->firstWhere('id', request('voting_place_id')) ? 'Bureaux de vote - ' . $votingPlaces->firstWhere('id', request('voting_place_id'))->name . ' - ' . $election->name : 'Bureaux de vote - ' . $election->name)
 
 @section('content')
+<!-- Breadcrumb -->
+@if(request('voting_place_id'))
+    @php
+        $filteredPlace = $votingPlaces->firstWhere('id', request('voting_place_id'));
+    @endphp
+    @if($filteredPlace)
+        <nav class="flex mb-6" aria-label="Breadcrumb">
+            <ol class="inline-flex items-center space-x-1 md:space-x-3">
+                <li class="inline-flex items-center">
+                    <a href="{{ route('elections.index') }}" class="text-gray-700 hover:text-blue-600">
+                        <i class="fas fa-vote-yea mr-2"></i>Élections
+                    </a>
+                </li>
+                <li>
+                    <div class="flex items-center">
+                        <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                        <a href="{{ route('elections.show', $election) }}" class="text-gray-700 hover:text-blue-600">{{ $election->name }}</a>
+                    </div>
+                </li>
+                <li>
+                    <div class="flex items-center">
+                        <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                        <a href="{{ route('elections.voting-places', $election) }}" class="text-gray-700 hover:text-blue-600">Lieux de vote</a>
+                    </div>
+                </li>
+                @if($filteredPlace->commune)
+                    <li>
+                        <div class="flex items-center">
+                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                            <a href="{{ route('hierarchy.regions.show', $filteredPlace->commune->department->region) }}" class="text-gray-700 hover:text-blue-600">{{ $filteredPlace->commune->department->region->name }}</a>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="flex items-center">
+                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                            <a href="{{ route('hierarchy.departments.show', $filteredPlace->commune->department) }}" class="text-gray-700 hover:text-blue-600">{{ $filteredPlace->commune->department->name }}</a>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="flex items-center">
+                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                            <a href="{{ route('hierarchy.communes.show', $filteredPlace->commune) }}" class="text-gray-700 hover:text-blue-600">{{ $filteredPlace->commune->name }}</a>
+                        </div>
+                    </li>
+                @elseif($filteredPlace->sousPrefecture)
+                    <li>
+                        <div class="flex items-center">
+                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                            <a href="{{ route('hierarchy.regions.show', $filteredPlace->sousPrefecture->department->region) }}" class="text-gray-700 hover:text-blue-600">{{ $filteredPlace->sousPrefecture->department->region->name }}</a>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="flex items-center">
+                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                            <a href="{{ route('hierarchy.departments.show', $filteredPlace->sousPrefecture->department) }}" class="text-gray-700 hover:text-blue-600">{{ $filteredPlace->sousPrefecture->department->name }}</a>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="flex items-center">
+                            <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                            <a href="{{ route('hierarchy.sous-prefectures.details', $filteredPlace->sousPrefecture) }}" class="text-gray-700 hover:text-blue-600">{{ $filteredPlace->sousPrefecture->name }}</a>
+                        </div>
+                    </li>
+                @endif
+                <li aria-current="page">
+                    <div class="flex items-center">
+                        <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                        <span class="text-gray-500">{{ $filteredPlace->name }}</span>
+                    </div>
+                </li>
+            </ol>
+        </nav>
+    @endif
+@endif
+
 <!-- En-tête -->
 <div class="mb-8">
     <div class="metro-card">
@@ -20,6 +95,21 @@
                             @if($filteredPlace)
                                 <h1 class="text-3xl font-bold text-white mb-2">Bureaux de vote - {{ $filteredPlace->name }}</h1>
                                 <p class="text-green-100">{{ $election->name }}</p>
+                                @if($filteredPlace->commune)
+                                    <p class="text-green-200 text-sm mt-1">
+                                        <i class="fas fa-map-marker-alt mr-1"></i>
+                                        {{ $filteredPlace->commune->department->region->name }} - 
+                                        {{ $filteredPlace->commune->department->name }} - 
+                                        COMMUNE DE {{ $filteredPlace->commune->name }}
+                                    </p>
+                                @elseif($filteredPlace->sousPrefecture)
+                                    <p class="text-green-200 text-sm mt-1">
+                                        <i class="fas fa-map-marker-alt mr-1"></i>
+                                        {{ $filteredPlace->sousPrefecture->department->region->name }} - 
+                                        {{ $filteredPlace->sousPrefecture->department->name }} - 
+                                        SOUS-PRÉFECTURE DE {{ $filteredPlace->sousPrefecture->name }}
+                                    </p>
+                                @endif
                                 <p class="text-green-200 text-sm mt-1">
                                     <i class="fas fa-map-marker-alt mr-1"></i>{{ $filteredPlace->address }}
                                 </p>

@@ -4,7 +4,8 @@
 @section('page-title', 'Gestion des Communes')
 
 @section('content')
-<div class="space-y-6">
+<div class="container mx-auto px-4 py-6">
+    <div class="space-y-6">
     <!-- Header Section -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -90,17 +91,17 @@
 
             <!-- Commune Info -->
             <div class="space-y-3 mb-4">
-                @if($commune->sousPrefecture)
+                @if($commune->department)
                 <div class="flex items-center text-sm text-gray-600">
-                    <i class="fas fa-landmark mr-2 text-orange-500"></i>
-                    <span>{{ $commune->sousPrefecture->name }}</span>
+                    <i class="fas fa-building mr-2 text-blue-500"></i>
+                    <span>{{ $commune->department->name }}</span>
                 </div>
                 @endif
                 
-                @if($commune->sousPrefecture && $commune->sousPrefecture->department)
+                @if($commune->department && $commune->department->region)
                 <div class="flex items-center text-sm text-gray-600">
-                    <i class="fas fa-building mr-2 text-blue-500"></i>
-                    <span>{{ $commune->sousPrefecture->department->name }}</span>
+                    <i class="fas fa-map-marked-alt mr-2 text-green-500"></i>
+                    <span>{{ $commune->department->region->name }}</span>
                 </div>
                 @endif
                 
@@ -189,4 +190,6 @@
     }
 </script>
 @endpush
+    </div>
+</div>
 @endsection

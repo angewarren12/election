@@ -3,7 +3,8 @@
 @section('title', 'Créer une sous-préfecture - ' . $department->name)
 
 @section('content')
-<div class="max-w-4xl mx-auto">
+<div class="container mx-auto px-4 py-6">
+    <div class="max-w-4xl mx-auto">
     <!-- En-tête avec breadcrumb -->
     <div class="mb-8">
         <nav class="flex mb-4" aria-label="Breadcrumb">
@@ -141,6 +142,7 @@
                 </button>
             </div>
         </form>
+    </div>
     </div>
 </div>
 @endsection

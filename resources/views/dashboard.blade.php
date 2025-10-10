@@ -271,7 +271,10 @@
 
     // Fonction pour vérifier les nouvelles notifications
     function checkForNewNotifications() {
-        fetch('/api/trends/notifications/unread', {
+        // API non implémentée - désactivé pour éviter les erreurs 404
+        console.log('Vérification des notifications désactivée - API non implémentée');
+        return;
+        /*fetch('/api/trends/notifications/unread', {
             method: 'GET',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
@@ -287,7 +290,7 @@
         })
         .catch(error => {
             console.error('Erreur lors de la vérification des notifications:', error);
-        });
+        });*/
     }
 
     // Fonction pour afficher le modal de notification

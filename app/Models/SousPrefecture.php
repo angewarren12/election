@@ -30,18 +30,28 @@ class SousPrefecture extends Model
     }
 
     /**
-     * Get the communes for this sous prefecture.
+     * Get the voting places for this sous prefecture through communes.
+     * Note: Les communes n'appartiennent plus aux sous-prefectures
      */
-    public function communes()
+    public function votingPlacesThroughCommunes()
     {
-        return $this->hasMany(Commune::class);
+        // Cette méthode n'est plus valide car les communes appartiennent directement aux départements
+        return $this->hasMany(VotingPlace::class)->whereNull('id');
     }
 
     /**
-     * Get the voting places for this sous prefecture through communes.
+     * Get the voting places directly assigned to this sous prefecture.
      */
     public function votingPlaces()
     {
-        return $this->hasManyThrough(VotingPlace::class, Commune::class);
+        return $this->hasMany(VotingPlace::class);
+    }
+
+    /**
+     * Get all voting places for this sous prefecture (direct only).
+     */
+    public function allVotingPlaces()
+    {
+        return $this->votingPlaces;
     }
 }

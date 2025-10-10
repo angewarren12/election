@@ -20,7 +20,7 @@ class VotingResultController extends Controller
     {
         $votingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
             $query->where('election_id', $election->id);
-        })->with(['votingPlace.commune.department.region', 'votingPlace.commune.sousPrefecture'])
+        })->with(['votingPlace.commune.department.region', 'votingPlace.sousPrefecture.department.region'])
         ->get();
 
         // Récupérer les résultats par bureau de vote
@@ -99,8 +99,9 @@ class VotingResultController extends Controller
     {
         $candidates = Candidate::where('election_id', $election->id)->get();
         
-        // Vérifier s'il y a déjà des résultats pour ce bureau
+        // Vérifier s'il y a déjà des résultats pour ce bureau (optimisé avec eager loading)
         $existingResults = VotingResult::where('voting_office_id', $votingOffice->id)
+            ->with(['candidate', 'createdBy'])
             ->orderBy('created_at', 'desc')
             ->get();
         
@@ -115,6 +116,7 @@ class VotingResultController extends Controller
                 'total_registered_voters' => $latestResult->total_registered_voters,
                 'total_voters' => $latestResult->total_voters,
                 'total_valid_votes' => $latestResult->total_valid_votes,
+                'blank_votes' => $latestResult->blank_votes,
                 'total_invalid_votes' => $latestResult->total_invalid_votes,
             ];
             
@@ -141,8 +143,18 @@ class VotingResultController extends Controller
                 'total_results_count' => $existingResults->count()
             ]);
         } else {
-            \Log::info('Aucun résultat existant trouvé', [
-                'voting_office_id' => $votingOffice->id
+            // Si aucun résultat n'existe, pré-remplir avec les données du bureau
+            $generalStats = [
+                'total_registered_voters' => $votingOffice->registered_voters, // Pré-remplir avec la valeur connue
+                'total_voters' => $votingOffice->registered_voters, // Pré-remplir avec la même valeur
+                'total_valid_votes' => '',
+                'blank_votes' => '',
+                'total_invalid_votes' => '',
+            ];
+            
+            \Log::info('Aucun résultat existant trouvé - Pré-remplissage avec données du bureau', [
+                'voting_office_id' => $votingOffice->id,
+                'registered_voters' => $votingOffice->registered_voters
             ]);
         }
         
@@ -170,8 +182,9 @@ class VotingResultController extends Controller
                 $request->validate([
                     'total_registered_voters' => 'required|integer|min:0',
                     'total_voters' => 'required|integer|min:0',
-                    'total_valid_votes' => 'required|integer|min:0',
-                    'total_invalid_votes' => 'required|integer|min:0',
+                    'valid_votes' => 'required|integer|min:0',
+                    'blank_votes' => 'required|integer|min:0',
+                    'invalid_votes' => 'required|integer|min:0',
                 ]);
 
                 // Vérifier la cohérence
@@ -182,15 +195,17 @@ class VotingResultController extends Controller
                     ], 422);
                 }
 
-                if ($request->total_invalid_votes > $request->total_voters) {
+                // Vérifier la cohérence des totaux
+                $totalCalculated = $request->valid_votes + $request->blank_votes + $request->invalid_votes;
+                if ($totalCalculated !== $request->total_voters) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Le nombre de bulletins nuls ne peut pas dépasser le nombre de votants'
+                        'message' => "Incohérence: Total votants ({$request->total_voters}) ≠ Suffrages exprimés ({$request->valid_votes}) + Bulletins blancs ({$request->blank_votes}) + Bulletins nuls ({$request->invalid_votes}) = {$totalCalculated}"
                     ], 422);
                 }
 
-                // Calculer les suffrages exprimés automatiquement
-                $totalValidVotes = $request->total_voters - $request->total_invalid_votes;
+                // Utiliser les valeurs du formulaire
+                $totalValidVotes = $request->valid_votes;
 
                 DB::beginTransaction();
                 \Log::info('Transaction commencée');
@@ -214,7 +229,8 @@ class VotingResultController extends Controller
                             'total_registered_voters' => $request->total_registered_voters,
                             'total_voters' => $request->total_voters,
                             'total_valid_votes' => $totalValidVotes,
-                            'total_invalid_votes' => $request->total_invalid_votes,
+                            'blank_votes' => $request->blank_votes,
+                            'total_invalid_votes' => $request->invalid_votes,
                             'notes' => 'Statistiques générales enregistrées - En attente de saisie des candidats',
                             'created_by' => auth()->id()
                         ];
@@ -267,6 +283,8 @@ class VotingResultController extends Controller
             $request->validate([
                 'total_registered_voters' => 'required|integer|min:0',
                 'total_voters' => 'required|integer|min:0',
+                'valid_votes' => 'required|integer|min:0',
+                'blank_votes' => 'required|integer|min:0',
                 'invalid_votes' => 'required|integer|min:0',
                 'candidates' => 'required|array',
                 'candidates.*.candidate_id' => 'required|exists:candidates,id',
@@ -276,9 +294,18 @@ class VotingResultController extends Controller
             ]);
 
             // Utiliser les suffrages exprimés du formulaire (saisie manuelle)
-            $totalValidVotes = $request->total_valid_votes;
+            $totalValidVotes = $request->valid_votes;
 
-            // Vérifier la cohérence des votes
+            // Vérifier la cohérence des totaux
+            $totalCalculated = $request->valid_votes + $request->blank_votes + $request->invalid_votes;
+            if ($totalCalculated !== $request->total_voters) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Incohérence: Total votants ({$request->total_voters}) ≠ Suffrages exprimés ({$request->valid_votes}) + Bulletins blancs ({$request->blank_votes}) + Bulletins nuls ({$request->invalid_votes}) = {$totalCalculated}"
+                ], 422);
+            }
+
+            // Vérifier la cohérence des votes candidats
             $totalVotes = collect($request->candidates)->sum('votes_received');
             if ($totalVotes != $totalValidVotes) {
                 return response()->json([
@@ -321,6 +348,7 @@ class VotingResultController extends Controller
                         'total_registered_voters' => $request->total_registered_voters,
                         'total_voters' => $request->total_voters,
                         'total_valid_votes' => $totalValidVotes,
+                        'blank_votes' => $request->blank_votes,
                         'total_invalid_votes' => $request->invalid_votes,
                         'pv_photo' => $pvPhoto,
                         'notes' => $request->notes,
@@ -563,7 +591,7 @@ class VotingResultController extends Controller
         ]);
 
         // Charger les relations nécessaires
-        $votingPlace->load(['commune.department.region', 'commune.sousPrefecture']);
+        $votingPlace->load(['commune.department.region', 'sousPrefecture.department.region']);
         
         // Récupérer tous les bureaux de vote de ce lieu
         $votingOffices = VotingOffice::where('voting_place_id', $votingPlace->id)

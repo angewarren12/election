@@ -78,26 +78,76 @@
             const mobileMenuButton = document.getElementById('mobileMenuButton');
             const sidebarOverlay = document.getElementById('sidebarOverlay');
 
-            // Toggle sidebar sur mobile
-            function toggleSidebar() {
+            // Fonction pour ouvrir la sidebar
+            function openSidebar() {
                 if (sidebar) {
-                    sidebar.classList.toggle('-translate-x-full');
+                    sidebar.classList.remove('-translate-x-full');
                 }
                 if (sidebarOverlay) {
-                    sidebarOverlay.classList.toggle('hidden');
+                    sidebarOverlay.classList.remove('hidden');
+                    // Forcer le reflow pour l'animation
+                    sidebarOverlay.offsetHeight;
+                    sidebarOverlay.style.opacity = '1';
+                }
+                // Empêcher le scroll du body
+                document.body.style.overflow = 'hidden';
+            }
+
+            // Fonction pour fermer la sidebar
+            function closeSidebar() {
+                if (sidebar) {
+                    sidebar.classList.add('-translate-x-full');
+                }
+                if (sidebarOverlay) {
+                    sidebarOverlay.style.opacity = '0';
+                    setTimeout(() => {
+                        sidebarOverlay.classList.add('hidden');
+                    }, 300);
+                }
+                // Restaurer le scroll du body
+                document.body.style.overflow = '';
+            }
+
+            // Toggle sidebar sur mobile
+            function toggleSidebar() {
+                if (sidebar && sidebar.classList.contains('-translate-x-full')) {
+                    openSidebar();
+                } else {
+                    closeSidebar();
                 }
             }
 
             // Événements
             if (sidebarToggle) {
-                sidebarToggle.addEventListener('click', toggleSidebar);
+                sidebarToggle.addEventListener('click', closeSidebar);
             }
             if (mobileMenuButton) {
-                mobileMenuButton.addEventListener('click', toggleSidebar);
+                mobileMenuButton.addEventListener('click', openSidebar);
             }
             if (sidebarOverlay) {
-                sidebarOverlay.addEventListener('click', toggleSidebar);
+                sidebarOverlay.addEventListener('click', closeSidebar);
             }
+
+            // Fermer la sidebar avec la touche Escape
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && sidebar && !sidebar.classList.contains('-translate-x-full')) {
+                    closeSidebar();
+                }
+            });
+
+            // Gestion du redimensionnement de la fenêtre
+            window.addEventListener('resize', function() {
+                if (window.innerWidth >= 1024) {
+                    // Sur desktop, s'assurer que la sidebar est visible
+                    if (sidebar) {
+                        sidebar.classList.remove('-translate-x-full');
+                    }
+                    if (sidebarOverlay) {
+                        sidebarOverlay.classList.add('hidden');
+                    }
+                    document.body.style.overflow = '';
+                }
+            });
 
             // Fermer la sidebar sur mobile quand on clique sur un lien
             if (sidebar) {

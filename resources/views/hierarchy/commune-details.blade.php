@@ -3,7 +3,8 @@
 @section('title', 'Détails de la Commune - ' . $commune->name)
 
 @section('content')
-<div class="space-y-6">
+<div class="container mx-auto px-4 py-6">
+    <div class="space-y-6">
     <!-- En-tête avec breadcrumb -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -14,27 +15,19 @@
                             <i class="fas fa-home mr-2"></i>Hiérarchie
                         </a>
                     </li>
-                    @if($commune->sousPrefecture)
-                        @if($commune->sousPrefecture->department)
-                            @if($commune->sousPrefecture->department->region)
-                            <li>
-                                <div class="flex items-center">
-                                    <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                                    <a href="{{ route('hierarchy.regions.show', $commune->sousPrefecture->department->region) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->department->region->name }}</a>
-                                </div>
-                            </li>
-                            @endif
-                            <li>
-                                <div class="flex items-center">
-                                    <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                                    <a href="{{ route('hierarchy.departments.show', $commune->sousPrefecture->department) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->department->name }}</a>
-                                </div>
-                            </li>
+                    @if($commune->department)
+                        @if($commune->department->region)
+                        <li>
+                            <div class="flex items-center">
+                                <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                                <a href="{{ route('hierarchy.regions.show', $commune->department->region) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->department->region->name }}</a>
+                            </div>
+                        </li>
                         @endif
                         <li>
                             <div class="flex items-center">
                                 <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
-                                <a href="{{ route('hierarchy.sous-prefectures.show', $commune->sousPrefecture) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->sousPrefecture->name }}</a>
+                                <a href="{{ route('hierarchy.departments.show', $commune->department) }}" class="text-gray-700 hover:text-blue-600">{{ $commune->department->name }}</a>
                             </div>
                         </li>
                     @endif
@@ -53,14 +46,11 @@
                 </ol>
             </nav>
             
-            <h1 class="text-3xl font-bold text-gray-900">{{ $commune->name }}</h1>
+            <h1 class="text-3xl font-bold text-gray-900"> COMMUNE DE {{ $commune->name }}</h1>
             <p class="mt-2 text-gray-600">Code: {{ $commune->code }}</p>
-            @if($commune->sousPrefecture)
+            @if($commune->department)
                 <p class="mt-1 text-gray-600">
-                    Sous-préfecture: {{ $commune->sousPrefecture->name }}
-                    @if($commune->sousPrefecture->department)
-                        - Département: {{ $commune->sousPrefecture->department->name }}
-                    @endif
+                    Département: {{ $commune->department->name }}
                 </p>
             @endif
             @if($commune->description)
@@ -73,13 +63,8 @@
                class="flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-xl transition-colors duration-200">
                 <i class="fas fa-plus mr-2"></i>Créer un lieu de vote
             </a>
-            @if($commune->sousPrefecture)
-                <a href="{{ route('hierarchy.sous-prefectures.show', $commune->sousPrefecture) }}" 
-                   class="flex items-center px-4 py-2 text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors duration-200">
-                    <i class="fas fa-arrow-left mr-2"></i>Retour à la sous-préfecture
-                </a>
-            @elseif($commune->sousPrefecture && $commune->sousPrefecture->department)
-                <a href="{{ route('hierarchy.departments.show', $commune->sousPrefecture->department) }}" 
+            @if($commune->department)
+                <a href="{{ route('hierarchy.departments.show', $commune->department) }}" 
                    class="flex items-center px-4 py-2 text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors duration-200">
                     <i class="fas fa-arrow-left mr-2"></i>Retour au département
                 </a>
@@ -192,6 +177,7 @@
                 </div>
             @endif
         </div>
+    </div>
     </div>
 </div>
 @endsection

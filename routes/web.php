@@ -172,12 +172,23 @@ Route::middleware(['auth'])->group(function () {
         // Création de sous-préfecture depuis un département
         Route::get('/departments/{department}/sous-prefectures/create', [HierarchyController::class, 'createSousPrefecture'])->name('departments.sous-prefectures.create');
         
-        // Création de commune depuis une sous-préfecture
+        // Création de commune depuis un département
+        Route::get('/departments/{department}/communes/create', [HierarchyController::class, 'createCommuneForDepartment'])->name('departments.communes.create');
+        Route::post('/departments/{department}/communes', [HierarchyController::class, 'storeCommuneForDepartment'])->name('departments.communes.store');
+        
+        // Création de commune depuis une sous-préfecture (maintenu pour compatibilité)
         Route::get('/sous-prefectures/{sousPrefecture}/communes/create', [HierarchyController::class, 'createCommune'])->name('sous-prefectures.communes.create');
         
-        // Gestion des lieux de vote
-        Route::get('/communes/{commune}/voting-places/create', [HierarchyController::class, 'createVotingPlace'])->name('communes.voting-places.create');
-        Route::post('/communes/{commune}/voting-places', [HierarchyController::class, 'storeVotingPlace'])->name('communes.voting-places.store');
+        // Gestion des lieux de vote pour communes
+        Route::get('/communes/{commune}/voting-places/create', [HierarchyController::class, 'createVotingPlaceForCommune'])->name('communes.voting-places.create');
+        Route::post('/communes/{commune}/voting-places', [HierarchyController::class, 'storeVotingPlaceForCommune'])->name('communes.voting-places.store');
+        
+        // Gestion des lieux de vote pour sous-prefectures
+        Route::get('/sous-prefectures/{sousPrefecture}/voting-places/create', [HierarchyController::class, 'createVotingPlaceForSousPrefecture'])->name('sous-prefectures.voting-places.create');
+        Route::post('/sous-prefectures/{sousPrefecture}/voting-places', [HierarchyController::class, 'storeVotingPlaceForSousPrefecture'])->name('sous-prefectures.voting-places.store');
+        
+        // Détails des sous-prefectures
+        Route::get('/sous-prefectures/{sousPrefecture}/details', [HierarchyController::class, 'showSousPrefectureDetails'])->name('sous-prefectures.details');
         
         // API pour les sous-préfectures
         Route::get('/api/sous-prefectures', function(Request $request) {
@@ -256,6 +267,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/api/elections/{election}/geographic-types/{role}', [UserManagementController::class, 'getGeographicTypes']);
             Route::get('/api/elections/{election}/geographic-entities/{type}', [UserManagementController::class, 'getGeographicEntities']);
             Route::get('/api/elections/{election}/geographic-entities/{type}/{parent_id}', [UserManagementController::class, 'getChildGeographicEntities']);
+            Route::get('/api/geographic-entities-users', [UserManagementController::class, 'getGeographicEntitiesWithParams'])->name('api.geographic-entities-users');
         });
 
     // Routes pour le système de comptage en temps réel
@@ -263,6 +275,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/', [App\Http\Controllers\CountingController::class, 'index'])->name('index');
         Route::post('/increment/{votingOffice}', [App\Http\Controllers\CountingController::class, 'increment'])->name('increment');
         Route::get('/stats/{votingOffice}', [App\Http\Controllers\CountingController::class, 'getStats'])->name('stats');
+        Route::get('/history/{votingOffice}', [App\Http\Controllers\CountingController::class, 'getOfficeHistory'])->name('office-history');
         Route::get('/supervisor-stats', [App\Http\Controllers\CountingController::class, 'getSupervisorStats'])->name('supervisor-stats');
         Route::get('/history', [App\Http\Controllers\CountingController::class, 'history'])->name('history');
     });
@@ -275,7 +288,20 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/api/places', [App\Http\Controllers\RealtimeController::class, 'places'])->name('places');
         // Détail d'un lieu (bureaux)
         Route::get('/api/places/{votingPlace}', [App\Http\Controllers\RealtimeController::class, 'placeDetail'])->name('place-detail');
+        // Données horaires pour graphique d'un lieu
+        Route::get('/api/places/{votingPlace}/hourly', [App\Http\Controllers\RealtimeController::class, 'getPlaceHourlyData'])->name('place-hourly');
         Route::get('/comparison', [App\Http\Controllers\RealtimeController::class, 'getComparisonData'])->name('comparison');
         Route::get('/export', [App\Http\Controllers\RealtimeController::class, 'export'])->name('export');
     });
+});
+
+// Routes API pour la création d'utilisateurs dynamique
+Route::prefix('api')->group(function () {
+    Route::get('/regions', [App\Http\Controllers\UserManagementController::class, 'getRegions'])->name('api.regions');
+    Route::get('/departments/{regionId}', [App\Http\Controllers\UserManagementController::class, 'getDepartmentsByRegion'])->name('api.departments');
+    Route::get('/communes/{departmentId}', [App\Http\Controllers\UserManagementController::class, 'getCommunesByDepartment'])->name('api.communes');
+    Route::get('/sous-prefectures/{departmentId}', [App\Http\Controllers\UserManagementController::class, 'getSousPrefecturesByDepartment'])->name('api.sous-prefectures');
+    Route::get('/voting-places/{parentId}/{parentType}', [App\Http\Controllers\UserManagementController::class, 'getVotingPlacesByParent'])->name('api.voting-places');
+    Route::get('/voting-places-by-department/{departmentId}/{parentType}', [App\Http\Controllers\UserManagementController::class, 'getVotingPlacesByDepartment'])->name('api.voting-places-by-department');
+    Route::get('/voting-offices/{votingPlaceId}', [App\Http\Controllers\UserManagementController::class, 'getVotingOfficesByVotingPlace'])->name('api.voting-offices');
 });

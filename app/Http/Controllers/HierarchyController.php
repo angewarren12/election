@@ -9,6 +9,7 @@ use App\Models\Commune;
 use App\Models\SousPrefecture;
 use App\Models\VotingPlace;
 use App\Models\VotingOffice;
+use App\Models\Election;
 
 class HierarchyController extends Controller
 {
@@ -385,7 +386,7 @@ class HierarchyController extends Controller
                 $response = response()->json([
                     'success' => true,
                     'message' => 'Commune créée avec succès !',
-                    'commune' => $commune->load('sousPrefecture.department.region')
+                    'commune' => $commune->load('department.region')
                 ]);
                 
                 \Log::info('Réponse JSON préparée');
@@ -393,7 +394,7 @@ class HierarchyController extends Controller
             }
 
             // Pour les requêtes non-AJAX, rediriger vers la sous-préfecture
-            return redirect()->route('hierarchy.sous-prefectures.show', $commune->sousPrefecture)->with('success', 'Commune créée avec succès !');
+            return redirect()->route('hierarchy.departments.show', $commune->department)->with('success', 'Commune créée avec succès !');
             
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Log::error('Erreur de validation:', $e->errors());
@@ -453,7 +454,7 @@ class HierarchyController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Commune mise à jour avec succès !',
-                    'commune' => $commune->load('sousPrefecture.department.region')
+                    'commune' => $commune->load('department.region')
                 ]);
             }
 
@@ -624,24 +625,30 @@ class HierarchyController extends Controller
      */
     public function showRegionDetails(Region $region)
     {
-        $region->load('departments.sousPrefectures.communes.votingPlaces');
+        $region->load([
+            'departments.sousPrefectures.votingPlaces.votingOffices',
+            'departments.communes.votingPlaces.votingOffices'
+        ]);
         
         $totalDepartments = $region->departments()->count();
         
-        // Les communes appartiennent aux sous-préfectures
+        // Les communes et sous-préfectures appartiennent aux départements
         $totalSousPrefectures = 0;
         $totalCommunes = 0;
         $totalVotingPlaces = 0;
         
         foreach ($region->departments as $department) {
             $totalSousPrefectures += $department->sousPrefectures()->count();
+            $totalCommunes += $department->communes()->count();
             
+            // Lieux de vote des communes
+            foreach ($department->communes as $commune) {
+                $totalVotingPlaces += $commune->votingPlaces()->count();
+            }
+            
+            // Lieux de vote des sous-prefectures
             foreach ($department->sousPrefectures as $sousPrefecture) {
-                $totalCommunes += $sousPrefecture->communes()->count();
-                
-                foreach ($sousPrefecture->communes as $commune) {
-                    $totalVotingPlaces += $commune->votingPlaces()->count();
-                }
+                $totalVotingPlaces += $sousPrefecture->votingPlaces()->count();
             }
         }
 
@@ -655,58 +662,69 @@ class HierarchyController extends Controller
     }
 
     /**
-     * Afficher les détails d'un département avec ses sous-préfectures
+     * Afficher les détails d'un département avec ses sous-préfectures et communes
      */
     public function showDepartmentDetails(Department $department)
     {
-        $department->load(['region', 'sousPrefectures.communes.votingPlaces']);
+        // Charger les relations nécessaires
+        $department->load([
+            'region', 
+            'sousPrefectures.votingPlaces.votingOffices',
+            'communes.votingPlaces.votingOffices'
+        ]);
         
         $totalSousPrefectures = $department->sousPrefectures()->count();
+        $totalCommunes = $department->communes()->count();
         
-        // Les communes appartiennent aux sous-préfectures
-        $totalCommunes = 0;
-        $totalVotingPlaces = 0;
+        // Calculer les totaux
+        $totalVotingPlacesCommunes = 0;
+        $totalVotingPlacesSousPrefectures = 0;
+        $totalVotingOffices = 0;
         
-        foreach ($department->sousPrefectures as $sousPrefecture) {
-            $totalCommunes += $sousPrefecture->communes()->count();
+        // Lieux de vote des communes
+        foreach ($department->communes as $commune) {
+            $communeVotingPlaces = $commune->votingPlaces()->count();
+            $totalVotingPlacesCommunes += $communeVotingPlaces;
             
-            foreach ($sousPrefecture->communes as $commune) {
-                $totalVotingPlaces += $commune->votingPlaces()->count();
+            // Compter les bureaux de vote
+            foreach ($commune->votingPlaces as $votingPlace) {
+                $totalVotingOffices += $votingPlace->votingOffices()->count();
             }
         }
+        
+        // Lieux de vote des sous-prefectures
+        foreach ($department->sousPrefectures as $sousPrefecture) {
+            $sousPrefectureVotingPlaces = $sousPrefecture->votingPlaces()->count();
+            $totalVotingPlacesSousPrefectures += $sousPrefectureVotingPlaces;
+            
+            // Compter les bureaux de vote des sous-prefectures
+            foreach ($sousPrefecture->votingPlaces as $votingPlace) {
+                $totalVotingOffices += $votingPlace->votingOffices()->count();
+            }
+        }
+
+        $totalVotingPlaces = $totalVotingPlacesCommunes + $totalVotingPlacesSousPrefectures;
 
         return view('hierarchy.department-details', compact(
             'department', 
             'totalSousPrefectures', 
             'totalCommunes', 
-            'totalVotingPlaces'
+            'totalVotingPlaces',
+            'totalVotingPlacesCommunes',
+            'totalVotingPlacesSousPrefectures',
+            'totalVotingOffices'
         ));
     }
 
-    /**
-     * Afficher les détails d'une sous-préfecture avec ses communes
-     */
-    public function showSousPrefectureDetails(SousPrefecture $sousPrefecture)
-    {
-        $sousPrefecture->load(['department.region', 'communes.votingPlaces']);
-        
-        $totalCommunes = $sousPrefecture->communes()->count();
-        $totalVotingPlaces = $sousPrefecture->communes()->withCount('votingPlaces')->get()->sum('voting_places_count');
-
-        return view('hierarchy.sous-prefecture-details', compact(
-            'sousPrefecture', 
-            'totalCommunes', 
-            'totalVotingPlaces'
-        ));
-    }
-
+    
+   
     /**
      * Afficher les détails d'une commune avec ses lieux de vote
      */
     public function showCommuneDetails(Commune $commune)
     {
-        // Charger la hiérarchie correcte: Commune → Sous-préfecture → Département → Région
-        $commune->load(['sousPrefecture.department.region', 'votingPlaces.votingOffices']);
+        // Charger la hiérarchie correcte: Commune → Département → Région
+        $commune->load(['department.region', 'votingPlaces.votingOffices']);
         
         $totalVotingPlaces = $commune->votingPlaces()->count();
         $totalVotingOffices = $commune->votingPlaces()->withCount('votingOffices')->get()->sum('voting_offices_count');
@@ -719,11 +737,71 @@ class HierarchyController extends Controller
     }
 
     /**
-     * Afficher le formulaire de création d'un lieu de vote
+     * Afficher les détails d'une sous-prefecture avec ses lieux de vote
      */
-    public function createVotingPlace(Commune $commune)
+    public function showSousPrefectureDetails(SousPrefecture $sousPrefecture)
     {
-        $commune->load(['sousPrefecture.department.region']);
+        // Charger la hiérarchie correcte: Sous-prefecture → Département → Région
+        $sousPrefecture->load(['department.region', 'votingPlaces.votingOffices']);
+        
+        $directVotingPlaces = $sousPrefecture->votingPlaces()->count();
+        $totalVotingPlaces = $directVotingPlaces;
+        
+        $directVotingOffices = $sousPrefecture->votingPlaces()->withCount('votingOffices')->get()->sum('voting_offices_count');
+        $totalVotingOffices = $directVotingOffices;
+
+        return view('hierarchy.sous-prefecture-details', compact(
+            'sousPrefecture', 
+            'totalVotingPlaces', 
+            'totalVotingOffices',
+            'directVotingPlaces'
+        ));
+    }
+
+    /**
+     * Afficher le formulaire de création d'une commune pour un département
+     */
+    public function createCommuneForDepartment(Department $department)
+    {
+        // Charger les relations nécessaires
+        $department->load('region');
+        
+        // Récupérer les élections actives
+        $elections = Election::where('is_active', true)->get();
+        
+        return view('hierarchy.create-commune-department', compact('department', 'elections'));
+    }
+
+    /**
+     * Enregistrer une nouvelle commune pour un département
+     */
+    public function storeCommuneForDepartment(Request $request, Department $department)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'code' => 'required|string|max:10|unique:communes,code',
+            'description' => 'nullable|string',
+            'is_active' => 'boolean'
+        ]);
+
+        $commune = Commune::create([
+            'name' => $request->name,
+            'code' => $request->code,
+            'department_id' => $department->id,
+            'description' => $request->description,
+            'is_active' => $request->boolean('is_active', true)
+        ]);
+
+        return redirect()->route('hierarchy.departments.show', $department)
+            ->with('success', 'Commune créée avec succès.');
+    }
+
+    /**
+     * Afficher le formulaire de création d'un lieu de vote pour une commune
+     */
+    public function createVotingPlaceForCommune(Commune $commune)
+    {
+        $commune->load(['department.region']);
         
         // Récupérer toutes les élections actives
         $elections = \App\Models\Election::where('is_active', true)
@@ -731,13 +809,29 @@ class HierarchyController extends Controller
             ->where('end_date', '>=', now())
             ->get();
 
-        return view('hierarchy.create-voting-place', compact('commune', 'elections'));
+        return view('hierarchy.create-voting-place-commune', compact('commune', 'elections'));
     }
 
     /**
-     * Enregistrer un nouveau lieu de vote
+     * Afficher le formulaire de création d'un lieu de vote pour une sous-prefecture
      */
-    public function storeVotingPlace(Request $request, Commune $commune)
+    public function createVotingPlaceForSousPrefecture(SousPrefecture $sousPrefecture)
+    {
+        $sousPrefecture->load(['department.region']);
+        
+        // Récupérer toutes les élections actives
+        $elections = \App\Models\Election::where('is_active', true)
+            ->where('start_date', '<=', now())
+            ->where('end_date', '>=', now())
+            ->get();
+
+        return view('hierarchy.create-voting-place-sous-prefecture', compact('sousPrefecture', 'elections'));
+    }
+
+    /**
+     * Enregistrer un nouveau lieu de vote pour une commune
+     */
+    public function storeVotingPlaceForCommune(Request $request, Commune $commune)
     {
         $request->validate([
             'name' => 'required|string|max:255',
@@ -761,6 +855,36 @@ class HierarchyController extends Controller
 
         return redirect()
             ->route('hierarchy.communes.show', $commune)
+            ->with('success', 'Lieu de vote créé avec succès !');
+    }
+
+    /**
+     * Enregistrer un nouveau lieu de vote pour une sous-prefecture
+     */
+    public function storeVotingPlaceForSousPrefecture(Request $request, SousPrefecture $sousPrefecture)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'address' => 'required|string|max:500',
+            'description' => 'nullable|string|max:1000',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'election_id' => 'required|exists:elections,id',
+            'is_active' => 'boolean'
+        ]);
+
+        $votingPlace = $sousPrefecture->votingPlaces()->create([
+            'name' => $request->name,
+            'address' => $request->address,
+            'description' => $request->description,
+            'latitude' => $request->latitude,
+            'longitude' => $request->longitude,
+            'election_id' => $request->election_id,
+            'is_active' => $request->has('is_active')
+        ]);
+
+        return redirect()
+            ->route('hierarchy.sous-prefectures.show', $sousPrefecture)
             ->with('success', 'Lieu de vote créé avec succès !');
     }
 

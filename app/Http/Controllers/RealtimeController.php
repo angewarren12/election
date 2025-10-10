@@ -31,7 +31,7 @@ class RealtimeController extends Controller
 
         // Base: comptages joints aux bureaux -> lieux
         $countsQuery = VotingCount::query()
-            ->selectRaw('voting_offices.voting_place_id as place_id, SUM(voting_counts.count_value) as total, COUNT(DISTINCT voting_counts.voting_office_id) as offices_counted, MAX(voting_counts.counted_at) as last_count_at')
+            ->selectRaw('voting_offices.voting_place_id as place_id, SUM(voting_counts.count_value) as total, SUM(DISTINCT voting_offices.registered_voters) as population, COUNT(DISTINCT voting_counts.voting_office_id) as offices_counted, MAX(voting_counts.counted_at) as last_count_at')
             ->join('voting_offices', 'voting_offices.id', '=', 'voting_counts.voting_office_id')
             ->join('voting_places', 'voting_places.id', '=', 'voting_offices.voting_place_id')
             ->where('voting_places.election_id', $election->id);
@@ -50,20 +50,45 @@ class RealtimeController extends Controller
         if ($communeId) {
             $countsQuery->where('voting_places.commune_id', $communeId);
         } elseif ($departmentId) {
-            $countsQuery->join('communes', 'communes.id', '=', 'voting_places.commune_id')
-                ->join('sous_prefectures', 'sous_prefectures.id', '=', 'communes.sous_prefecture_id')
-                ->where('sous_prefectures.department_id', $departmentId);
+            $countsQuery->where(function($query) use ($departmentId) {
+                $query->where(function($subQuery) use ($departmentId) {
+                    // Lieux de vote des communes du département
+                    $subQuery->whereNotNull('voting_places.commune_id')
+                        ->join('communes', 'communes.id', '=', 'voting_places.commune_id')
+                        ->where('communes.department_id', $departmentId);
+                })->orWhere(function($subQuery) use ($departmentId) {
+                    // Lieux de vote des sous-prefectures du département
+                    $subQuery->whereNotNull('voting_places.sous_prefecture_id')
+                        ->join('sous_prefectures', 'sous_prefectures.id', '=', 'voting_places.sous_prefecture_id')
+                        ->where('sous_prefectures.department_id', $departmentId);
+                });
+            });
         } elseif ($regionId) {
-            $countsQuery->join('communes', 'communes.id', '=', 'voting_places.commune_id')
-                ->join('sous_prefectures', 'sous_prefectures.id', '=', 'communes.sous_prefecture_id')
-                ->join('departments', 'departments.id', '=', 'sous_prefectures.department_id')
-                ->where('departments.region_id', $regionId);
+            $countsQuery->where(function($query) use ($regionId) {
+                $query->where(function($subQuery) use ($regionId) {
+                    // Lieux de vote des communes de la région
+                    $subQuery->whereNotNull('voting_places.commune_id')
+                        ->join('communes', 'communes.id', '=', 'voting_places.commune_id')
+                        ->join('departments', 'departments.id', '=', 'communes.department_id')
+                        ->where('departments.region_id', $regionId);
+                })->orWhere(function($subQuery) use ($regionId) {
+                    // Lieux de vote des sous-prefectures de la région
+                    $subQuery->whereNotNull('voting_places.sous_prefecture_id')
+                        ->join('sous_prefectures', 'sous_prefectures.id', '=', 'voting_places.sous_prefecture_id')
+                        ->join('departments', 'departments.id', '=', 'sous_prefectures.department_id')
+                        ->where('departments.region_id', $regionId);
+                });
+            });
         }
 
         $countsQuery->groupBy('voting_offices.voting_place_id');
 
-        // Récupération des lieux avec méta
-        $places = \App\Models\VotingPlace::with(['commune.sousPrefecture.department.region'])
+        // Récupération des lieux avec méta (commune OU sous-prefecture) ET leur population électorale
+        $places = \App\Models\VotingPlace::with([
+            'commune.department.region',
+            'sousPrefecture.department.region',
+            'votingOffices' // Charger les bureaux pour calculer la population
+        ])
             ->where('election_id', $election->id)
             ->when($communeId, fn($q) => $q->where('commune_id', $communeId))
             ->when($search, fn($q) => $q->where('name', 'like', "%$search%"))
@@ -76,18 +101,38 @@ class RealtimeController extends Controller
         $cards = [];
         foreach ($places as $placeId => $place) {
             $agg = $aggregates->get($placeId);
-            $cards[] = [
+            
+            // Calculer la population électorale totale du lieu (même sans comptages)
+            $totalPopulation = $place->votingOffices->sum('registered_voters');
+            
+            // Déterminer les informations géographiques selon le type
+            if ($place->commune_id) {
+                $geoInfo = [
+                    'commune' => $place->commune->name,
+                    'sous_prefecture' => null,
+                    'department' => $place->commune->department->name,
+                    'region' => $place->commune->department->region->name,
+                    'type' => 'commune'
+                ];
+            } else {
+                $geoInfo = [
+                    'commune' => null,
+                    'sous_prefecture' => $place->sousPrefecture->name,
+                    'department' => $place->sousPrefecture->department->name,
+                    'region' => $place->sousPrefecture->department->region->name,
+                    'type' => 'sous-prefecture'
+                ];
+            }
+            
+            $cards[] = array_merge([
                 'id' => $place->id,
                 'name' => $place->name,
-                'commune' => $place->commune->name,
-                'sous_prefecture' => $place->commune->sousPrefecture->name,
-                'department' => $place->commune->sousPrefecture->department->name,
-                'region' => $place->commune->sousPrefecture->department->region->name,
                 'total' => $agg ? (int)$agg->total : 0,
+                'population' => $totalPopulation > 0 ? $totalPopulation : ($agg ? (int)$agg->population : 0),
                 'offices_counted' => $agg ? (int)$agg->offices_counted : 0,
                 'total_offices' => $place->votingOffices()->count(),
                 'last_count_at' => $agg && $agg->last_count_at ? Carbon::parse($agg->last_count_at)->toDateTimeString() : null,
-            ];
+            ], $geoInfo);
         }
 
         // Tri par total desc par défaut
@@ -153,7 +198,7 @@ class RealtimeController extends Controller
         $communeId = $request->get('commune_id');
 
         $query = VotingCount::with([
-            'votingOffice.votingPlace.commune.sousPrefecture.department.region',
+            'votingOffice.votingPlace.commune.department.region',
             'countedBy'
         ]);
 
@@ -172,14 +217,14 @@ class RealtimeController extends Controller
 
         // Filtrer par région
         if ($regionId) {
-            $query->whereHas('votingOffice.votingPlace.commune.sousPrefecture.department', function($q) use ($regionId) {
+            $query->whereHas('votingOffice.votingPlace.commune.department', function($q) use ($regionId) {
                 $q->where('region_id', $regionId);
             });
         }
 
         // Filtrer par département
         if ($departmentId) {
-            $query->whereHas('votingOffice.votingPlace.commune.sousPrefecture', function($q) use ($departmentId) {
+            $query->whereHas('votingOffice.votingPlace.commune', function($q) use ($departmentId) {
                 $q->where('department_id', $departmentId);
             });
         }
@@ -272,10 +317,10 @@ class RealtimeController extends Controller
         $regionalStats = VotingCount::whereHas('votingOffice.votingPlace', function($q) use ($election) {
             $q->where('election_id', $election->id);
         })
-        ->with('votingOffice.votingPlace.commune.sousPrefecture.department.region')
+        ->with('votingOffice.votingPlace.commune.department.region')
         ->get()
         ->groupBy(function($count) {
-            return $count->votingOffice->votingPlace->commune->sousPrefecture->department->region->name;
+            return $count->votingOffice->votingPlace->commune->department->region->name;
         })
         ->map(function($group) {
             return $group->sum('count_value');
@@ -297,7 +342,7 @@ class RealtimeController extends Controller
             $q->where('election_id', $election->id);
         })
         ->with([
-            'votingOffice.votingPlace.commune.sousPrefecture.department.region',
+            'votingOffice.votingPlace.commune.department.region',
             'countedBy'
         ])
         ->orderBy('counted_at', 'desc')
@@ -315,7 +360,10 @@ class RealtimeController extends Controller
             return response()->json(['error' => 'Aucune élection active'], 404);
         }
 
-        $place = \App\Models\VotingPlace::with(['commune.sousPrefecture.department.region'])
+        $place = \App\Models\VotingPlace::with([
+            'commune.department.region',
+            'sousPrefecture.department.region'
+        ])
             ->where('election_id', $election->id)
             ->findOrFail($votingPlaceId);
 
@@ -343,15 +391,30 @@ class RealtimeController extends Controller
             ];
         }
 
+        // Déterminer les informations géographiques selon le type
+        if ($place->commune_id) {
+            $geoInfo = [
+                'commune' => $place->commune->name,
+                'sous_prefecture' => null,
+                'department' => $place->commune->department->name,
+                'region' => $place->commune->department->region->name,
+                'type' => 'commune'
+            ];
+        } else {
+            $geoInfo = [
+                'commune' => null,
+                'sous_prefecture' => $place->sousPrefecture->name,
+                'department' => $place->sousPrefecture->department->name,
+                'region' => $place->sousPrefecture->department->region->name,
+                'type' => 'sous-prefecture'
+            ];
+        }
+
         return response()->json([
-            'place' => [
+            'place' => array_merge([
                 'id' => $place->id,
                 'name' => $place->name,
-                'commune' => $place->commune->name,
-                'sous_prefecture' => $place->commune->sousPrefecture->name,
-                'department' => $place->commune->sousPrefecture->department->name,
-                'region' => $place->commune->sousPrefecture->department->region->name,
-            ],
+            ], $geoInfo),
             'offices' => $items
         ]);
     }
@@ -417,6 +480,93 @@ class RealtimeController extends Controller
     }
 
     /**
+     * Obtenir les données en temps réel pour un lieu de vote spécifique
+     */
+    public function getPlaceHourlyData(Request $request, $votingPlaceId)
+    {
+        $election = Election::where('is_active', true)->first();
+        if (!$election) {
+            return response()->json(['error' => 'Aucune élection active'], 404);
+        }
+
+        $startTime = $request->get('start_time', today()->startOfDay());
+        $endTime = $request->get('end_time', now());
+
+        // Récupérer chaque comptage individuel pour un suivi temps réel
+        $realtimeData = VotingCount::query()
+            ->select([
+                'voting_offices.id as office_id',
+                'voting_offices.name as office_name',
+                'voting_counts.counted_at',
+                'voting_counts.count_value'
+            ])
+            ->join('voting_offices', 'voting_offices.id', '=', 'voting_counts.voting_office_id')
+            ->where('voting_offices.voting_place_id', $votingPlaceId)
+            ->whereBetween('voting_counts.counted_at', [$startTime, $endTime])
+            ->orderBy('voting_counts.counted_at')
+            ->get();
+
+        // Formater pour Chart.js
+        $chartData = $this->formatRealtimeDataForChart($realtimeData);
+        
+        return response()->json($chartData);
+    }
+
+    /**
+     * Formater les données en temps réel pour Chart.js
+     */
+    private function formatRealtimeDataForChart($realtimeData)
+    {
+        $offices = $realtimeData->groupBy('office_name');
+        
+        $datasets = [];
+        $colors = ['#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#F43F5E'];
+        
+        // Créer un tableau de tous les timestamps pour l'axe X
+        $allTimestamps = $realtimeData->pluck('counted_at')->unique()->sort()->values();
+        $labels = $allTimestamps->map(fn($timestamp) => Carbon::parse($timestamp)->format('H:i:s'));
+        
+        $index = 0;
+        foreach ($offices as $officeName => $officeData) {
+            $color = $colors[$index % count($colors)];
+            $data = [];
+            
+            // Calculer les totaux cumulés pour chaque timestamp
+            $cumulativeTotal = 0;
+            foreach ($allTimestamps as $timestamp) {
+                // Trouver le comptage pour ce timestamp et ce bureau
+                $count = $officeData->where('counted_at', $timestamp)->first();
+                if ($count) {
+                    $cumulativeTotal += $count->count_value;
+                }
+                // Garder le cumul même s'il n'y a pas de comptage à ce moment
+                $data[] = $cumulativeTotal;
+            }
+            
+            // Ajouter le dataset seulement s'il y a des données
+            if ($cumulativeTotal > 0) {
+                $datasets[] = [
+                    'label' => $officeName,
+                    'data' => $data,
+                    'borderColor' => $color,
+                    'backgroundColor' => $color . '20',
+                    'fill' => false,
+                    'tension' => 0.4,
+                    'pointRadius' => 4,
+                    'pointHoverRadius' => 6
+                ];
+            }
+            
+            $index++;
+        }
+        
+        return [
+            'labels' => $labels,
+            'datasets' => $datasets
+        ];
+    }
+
+    /**
      * Exporter les données en CSV
      */
     public function export(Request $request)
@@ -430,7 +580,7 @@ class RealtimeController extends Controller
         $endTime = $request->get('end_time');
 
         $query = VotingCount::with([
-            'votingOffice.votingPlace.commune.sousPrefecture.department.region',
+            'votingOffice.votingPlace.commune.department.region',
             'countedBy'
         ])->whereHas('votingOffice.votingPlace', function($q) use ($election) {
             $q->where('election_id', $election->id);
@@ -455,8 +605,8 @@ class RealtimeController extends Controller
                 $count->votingOffice->name,
                 $count->votingOffice->votingPlace->name,
                 $count->votingOffice->votingPlace->commune->name,
-                $count->votingOffice->votingPlace->commune->sousPrefecture->department->name,
-                $count->votingOffice->votingPlace->commune->sousPrefecture->department->region->name,
+                $count->votingOffice->votingPlace->commune->department->name,
+                $count->votingOffice->votingPlace->commune->department->region->name,
                 $count->countedBy->name,
                 $count->count_value
             ];

@@ -52,11 +52,11 @@ class User extends Authenticatable
     }
 
     /**
-     * Get the roles assigned to this user
+     * Get the roles assigned to this user (via geographic assignments)
      */
     public function roles()
     {
-        return $this->belongsToMany(Role::class, 'user_roles')
+        return $this->belongsToMany(Role::class, 'user_geographic_assignments', 'user_id', 'role_id')
                     ->withPivot(['election_id', 'is_active', 'assigned_at', 'assigned_by'])
                     ->withTimestamps();
     }
@@ -69,23 +69,21 @@ class User extends Authenticatable
         return $this->hasMany(UserGeographicAssignment::class);
     }
 
-    /**
-     * Get the user roles (pivot table)
-     */
-    public function userRoles()
-    {
-        return $this->hasMany(UserRole::class);
-    }
+    // Méthode userRoles() supprimée - utilise maintenant geographicAssignments()
 
     /**
      * Check if user has a specific role (for a specific election if provided)
      */
     public function hasRole($role, $electionId = null)
     {
-        $query = $this->roles()->where('name', $role)->wherePivot('is_active', true);
+        $query = $this->geographicAssignments()
+                     ->where('is_active', true)
+                     ->whereHas('role', function($q) use ($role) {
+                         $q->where('name', $role);
+                     });
         
         if ($electionId) {
-            $query->wherePivot('election_id', $electionId);
+            $query->where('election_id', $electionId);
         }
         
         return $query->exists();
@@ -96,10 +94,14 @@ class User extends Authenticatable
      */
     public function hasAnyRole($roles, $electionId = null)
     {
-        $query = $this->roles()->whereIn('name', $roles)->wherePivot('is_active', true);
+        $query = $this->geographicAssignments()
+                     ->where('is_active', true)
+                     ->whereHas('role', function($q) use ($roles) {
+                         $q->whereIn('name', $roles);
+                     });
         
         if ($electionId) {
-            $query->wherePivot('election_id', $electionId);
+            $query->where('election_id', $electionId);
         }
         
         return $query->exists();
@@ -110,7 +112,12 @@ class User extends Authenticatable
      */
     public function isAdmin()
     {
-        return $this->roles()->where('name', 'admin')->wherePivot('is_active', true)->exists();
+        return $this->geographicAssignments()
+                   ->where('is_active', true)
+                   ->whereHas('role', function($query) {
+                       $query->where('name', 'admin');
+                   })
+                   ->exists();
     }
 
     /**
@@ -118,14 +125,19 @@ class User extends Authenticatable
      */
     public function getPrimaryRole($electionId = null)
     {
-        $query = $this->roles()->wherePivot('is_active', true)->orderBy('level', 'asc');
+        $query = $this->geographicAssignments()
+                     ->where('is_active', true)
+                     ->with(['role']);
         
         if ($electionId) {
-            $query->wherePivot('election_id', $electionId);
+            $query->where('election_id', $electionId);
         }
         
-        $role = $query->first();
-        return $role ? $role->name : null;
+        $assignment = $query->first();
+        if ($assignment && $assignment->role) {
+            return $assignment->role->name;
+        }
+        return null;
     }
 
     /**
@@ -133,13 +145,15 @@ class User extends Authenticatable
      */
     public function getActiveRoles($electionId = null)
     {
-        $query = $this->roles()->wherePivot('is_active', true);
+        $query = $this->geographicAssignments()
+                     ->where('is_active', true)
+                     ->with('role');
         
         if ($electionId) {
-            $query->wherePivot('election_id', $electionId);
+            $query->where('election_id', $electionId);
         }
         
-        return $query->get();
+        return $query->get()->pluck('role');
     }
 
     /**
@@ -147,7 +161,7 @@ class User extends Authenticatable
      */
     public function getAssignedElections()
     {
-        return Election::whereHas('userRoles', function($query) {
+        return Election::whereHas('userGeographicAssignments', function($query) {
             $query->where('user_id', $this->id)->where('is_active', true);
         })->get();
     }
@@ -215,6 +229,13 @@ class User extends Authenticatable
     {
         $primaryRole = $this->getPrimaryRole($electionId);
         
+        // Admin : accès à tous les lieux de vote
+        if ($primaryRole === 'admin') {
+            return VotingPlace::where('election_id', $electionId)
+                ->where('is_active', true)
+                ->get();
+        }
+        
         if ($primaryRole === 'voting_place_supervisor') {
             // Superviseur de lieu de vote : lieux directement assignés
             return $this->geographicAssignments()
@@ -279,6 +300,17 @@ class User extends Authenticatable
     public function getAssignedVotingOffices($electionId)
     {
         $primaryRole = $this->getPrimaryRole($electionId);
+        
+        // Admin : accès à tous les bureaux de vote
+        if ($primaryRole === 'admin') {
+            $votingPlaceIds = VotingPlace::where('election_id', $electionId)
+                ->where('is_active', true)
+                ->pluck('id');
+            
+            return VotingOffice::whereIn('voting_place_id', $votingPlaceIds)
+                ->with('votingPlace')
+                ->get();
+        }
         
         if ($primaryRole === 'voting_place_supervisor') {
             // Pour les superviseurs de lieu de vote : récupérer TOUS les bureaux de vote
@@ -574,30 +606,30 @@ class User extends Authenticatable
                 $regions = $this->getAssignedRegions($electionId);
                 return VotingOffice::whereHas('votingPlace', function($query) use ($electionId, $regions) {
                     $query->where('election_id', $electionId)
-                        ->whereHas('commune.sousPrefecture.department', function($q) use ($regions) {
+                        ->whereHas('commune.department', function($q) use ($regions) {
                             $q->whereIn('region_id', $regions->pluck('id'));
                         });
-                })->with('votingPlace.commune.sousPrefecture.department.region')->get();
+                })->with('votingPlace.commune.department.region')->get();
 
             case 'department_supervisor':
                 // Tous les bureaux du département
                 $departments = $this->getAssignedDepartments($electionId);
                 return VotingOffice::whereHas('votingPlace', function($query) use ($electionId, $departments) {
                     $query->where('election_id', $electionId)
-                        ->whereHas('commune.sousPrefecture', function($q) use ($departments) {
+                        ->whereHas('commune', function($q) use ($departments) {
                             $q->whereIn('department_id', $departments->pluck('id'));
                         });
-                })->with('votingPlace.commune.sousPrefecture.department')->get();
+                })->with('votingPlace.commune.department')->get();
 
             case 'sous_prefecture_supervisor':
                 // Tous les bureaux de la sous-préfecture
                 $sousPrefectures = $this->getAssignedSousPrefectures($electionId);
                 return VotingOffice::whereHas('votingPlace', function($query) use ($electionId, $sousPrefectures) {
                     $query->where('election_id', $electionId)
-                        ->whereHas('commune', function($q) use ($sousPrefectures) {
-                            $q->whereIn('sous_prefecture_id', $sousPrefectures->pluck('id'));
+                        ->whereHas('sousPrefecture', function($q) use ($sousPrefectures) {
+                            $q->whereIn('id', $sousPrefectures->pluck('id'));
                         });
-                })->with('votingPlace.commune.sousPrefecture')->get();
+                })->with('votingPlace.sousPrefecture.department')->get();
 
             case 'commune_supervisor':
                 // Tous les bureaux de la commune

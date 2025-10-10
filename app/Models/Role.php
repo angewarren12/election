@@ -23,11 +23,11 @@ class Role extends Model
     ];
 
     /**
-     * Get the users that have this role
+     * Get the users that have this role (via geographic assignments)
      */
     public function users()
     {
-        return $this->belongsToMany(User::class, 'user_roles')
+        return $this->belongsToMany(User::class, 'user_geographic_assignments', 'role_id', 'user_id')
                     ->withPivot(['election_id', 'is_active', 'assigned_at', 'assigned_by'])
                     ->withTimestamps();
     }

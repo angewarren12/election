@@ -110,7 +110,7 @@ class UserManagementModal {
     showViewContent(userData) {
         // Debug: Afficher les données reçues
         console.log('Données utilisateur reçues:', userData);
-        console.log('Rôles utilisateur:', userData.user_roles);
+        console.log('Rôles utilisateur:', userData.geographic_assignments);
         console.log('Assignations géographiques:', userData.geographic_assignments);
         
         const template = document.getElementById('viewUserTemplate');
@@ -169,29 +169,28 @@ class UserManagementModal {
 
         // Rôles et Assignations Géographiques
         const rolesContainer = document.getElementById('view_roles');
-        if (userData.user_roles && userData.user_roles.length > 0) {
-            rolesContainer.innerHTML = userData.user_roles.map(userRole => {
-                // Trouver l'assignation géographique correspondante
-                const geoAssignment = userData.geographic_assignments?.find(ga => 
-                    ga.election_id === userRole.election_id
-                );
+        if (userData.geographic_assignments && userData.geographic_assignments.length > 0) {
+            rolesContainer.innerHTML = userData.geographic_assignments.map(geoAssignment => {
+                // L'assignation géographique contient déjà le rôle et l'élection
+                const role = geoAssignment.role;
+                const election = geoAssignment.election;
                 
                 return `
                     <div class="bg-white border border-gray-200 rounded-lg p-6 mb-4">
                         <div class="flex justify-between items-start mb-4">
                             <div class="flex-1">
-                                <h6 class="font-semibold text-gray-900 text-lg">${userRole.role.display_name}</h6>
-                                <p class="text-sm text-gray-600 mt-1">${userRole.role.description || ''}</p>
+                                <h6 class="font-semibold text-gray-900 text-lg">${role ? role.display_name : 'Rôle non défini'}</h6>
+                                <p class="text-sm text-gray-600 mt-1">${role ? role.description || '' : ''}</p>
                                 <div class="mt-2">
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                                         <i class="fas fa-vote-yea mr-1"></i>
-                                        ${userRole.election ? userRole.election.name : 'Non spécifiée'}
+                                        ${election ? election.name : 'Non spécifiée'}
                                     </span>
                                 </div>
                             </div>
-                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${userRole.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
-                                <i class="fas fa-${userRole.is_active ? 'check-circle' : 'times-circle'} mr-1"></i>
-                                ${userRole.is_active ? 'Actif' : 'Inactif'}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${geoAssignment.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                <i class="fas fa-${geoAssignment.is_active ? 'check-circle' : 'times-circle'} mr-1"></i>
+                                ${geoAssignment.is_active ? 'Actif' : 'Inactif'}
                             </span>
                         </div>
                         
@@ -205,7 +204,7 @@ class UserManagementModal {
                                 <!-- Affichage de la hiérarchie selon le rôle -->
                                 <div class="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 mb-4">
                                     <div class="flex items-center justify-center space-x-2 text-sm">
-                                        ${this.buildHierarchyDisplay(userRole.role.name, geoAssignment, userRole.election)}
+                                        ${this.buildHierarchyDisplay(role ? role.name : 'unknown', geoAssignment, election)}
                                     </div>
                                 </div>
                                 
@@ -339,6 +338,19 @@ class UserManagementModal {
                         <div class="flex items-center bg-white px-3 py-2 rounded-lg shadow-sm border">
                             <i class="fas fa-city text-orange-600 mr-2"></i>
                             <span class="font-medium text-gray-800">${geoAssignment.commune.name}</span>
+                        </div>
+                    `);
+                }
+                break;
+                
+            case 'sous_prefecture_supervisor':
+                // Élection → Sous-Préfecture
+                if (geoAssignment.sous_prefecture) {
+                    hierarchy.push(`
+                        <i class="fas fa-arrow-right text-gray-400"></i>
+                        <div class="flex items-center bg-white px-3 py-2 rounded-lg shadow-sm border">
+                            <i class="fas fa-map-pin text-red-600 mr-2"></i>
+                            <span class="font-medium text-gray-800">${geoAssignment.sous_prefecture.name}</span>
                         </div>
                     `);
                 }

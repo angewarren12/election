@@ -2,6 +2,118 @@
 
 @section('title', 'Saisie des résultats - ' . $election->name)
 
+@push('styles')
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    /* Optimisations mobile */
+    @media (max-width: 640px) {
+        .container {
+            padding: 1rem;
+        }
+        
+        .text-2xl {
+            font-size: 1.5rem;
+        }
+        
+        .text-xl {
+            font-size: 1.25rem;
+        }
+        
+        .p-6 {
+            padding: 1rem;
+        }
+        
+        .mb-8 {
+            margin-bottom: 1.5rem;
+        }
+    }
+    
+    /* Amélioration des focus states pour mobile */
+    input:focus, button:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    /* Animation fluide pour les transitions */
+    * {
+        transition: all 0.2s ease-in-out;
+    }
+    
+    /* Animations améliorées */
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    @keyframes pulse {
+        0%, 100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.05);
+        }
+    }
+    
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+    
+    /* Classes d'animation */
+    .animate-slide-in {
+        animation: slideInUp 0.5s ease-out;
+    }
+    
+    .animate-pulse-btn {
+        animation: pulse 2s infinite;
+    }
+    
+    .animate-shake {
+        animation: shake 0.5s ease-in-out;
+    }
+    
+    /* Amélioration des hover states */
+    button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    input:focus {
+        transform: scale(1.02);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    /* Loading states */
+    .loading {
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .loading::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+        animation: loading 1.5s infinite;
+    }
+    
+    @keyframes loading {
+        0% { left: -100%; }
+        100% { left: 100%; }
+    }
+</style>
+@endpush
+
 @section('content')
 <div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -33,7 +145,7 @@
         </div>
 
         <!-- Informations du bureau de vote -->
-        <div class="bg-white rounded-2xl shadow-xl p-6 mb-8">
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-8 animate-slide-in">
             <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
                 <i class="fas fa-building text-blue-600 mr-3"></i>
                 Informations du bureau de vote
@@ -61,48 +173,29 @@
         </div>
 
         <!-- Statistiques générales -->
-        <div class="bg-white rounded-2xl shadow-xl p-6 mb-8">
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-8 animate-slide-in">
             <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
                 <i class="fas fa-chart-pie text-purple-600 mr-3"></i>
                 Statistiques générales
             </h2>
             
             <form id="generalStatsForm">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <!-- Nombre d'inscrits -->
-                    <div>
-                        <label for="total_registered_voters" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-users text-blue-500 mr-1"></i>
-                            Nombre d'inscrits *
-                        </label>
-                        <input type="number" id="total_registered_voters" name="total_registered_voters" required min="0"
-                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                               placeholder="Ex: 500"
-                               value="{{ $generalStats['total_registered_voters'] ?? '' }}">
-                    </div>
-                    
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                     <!-- Nombre de votants -->
                     <div>
                         <label for="total_voters" class="block text-sm font-medium text-gray-700 mb-2">
                             <i class="fas fa-vote-yea text-green-500 mr-1"></i>
                             Nombre de votants *
+                            <span class="text-xs text-gray-500 ml-1">(Pré-rempli)</span>
                         </label>
-                        <input type="number" id="total_voters" name="total_voters" required min="0"
-                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                               placeholder="Ex: 400"
-                               value="{{ $generalStats['total_voters'] ?? '' }}">
-                    </div>
-                    
-                    <!-- Bulletins nuls -->
-                    <div>
-                        <label for="invalid_votes" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-times-circle text-red-500 mr-1"></i>
-                            Bulletins nuls *
-                        </label>
-                        <input type="number" id="invalid_votes" name="invalid_votes" required min="0"
-                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                               placeholder="Ex: 50"
-                               value="{{ $generalStats['total_invalid_votes'] ?? '' }}">
+                        <input type="number" id="total_voters" name="total_voters" required min="0" readonly
+                               class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border border-gray-300 rounded-xl bg-gray-50 text-gray-700 cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-green-500"
+                               placeholder="Ex: 500"
+                               value="{{ $generalStats['total_registered_voters'] ?? $votingOffice->registered_voters ?? '' }}">
+                        <p class="text-xs text-gray-500 mt-1">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Valeur automatiquement remplie depuis les données du bureau
+                        </p>
                     </div>
                     
                     <!-- Suffrages exprimés -->
@@ -112,22 +205,57 @@
                             Suffrages exprimés *
                         </label>
                         <input type="number" id="valid_votes" name="valid_votes" required min="0"
-                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                               placeholder="Ex: 350"
+                               class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent focus:outline-none"
+                               placeholder="Ex: 320"
                                value="{{ $generalStats['total_valid_votes'] ?? '' }}">
+                    </div>
+                    
+                    <!-- Bulletins blancs -->
+                    <div>
+                        <label for="blank_votes" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-circle text-gray-500 mr-1"></i>
+                            Bulletins blancs *
+                        </label>
+                        <input type="number" id="blank_votes" name="blank_votes" required min="0"
+                               class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border border-gray-300 rounded-xl focus:ring-2 focus:ring-gray-500 focus:border-transparent focus:outline-none"
+                               placeholder="Ex: 30"
+                               value="{{ $generalStats['blank_votes'] ?? '' }}">
+                    </div>
+                    
+                    <!-- Bulletins nuls -->
+                    <div>
+                        <label for="invalid_votes" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-times-circle text-red-500 mr-1"></i>
+                            Bulletins nuls *
+                        </label>
+                        <input type="number" id="invalid_votes" name="invalid_votes" required min="0"
+                               class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent focus:outline-none"
+                               placeholder="Ex: 50"
+                               value="{{ $generalStats['total_invalid_votes'] ?? '' }}">
+                    </div>
+                </div>
+                
+                <!-- Validation de cohérence -->
+                <div id="coherenceValidation" class="mt-4 p-4 rounded-xl hidden">
+                    <div class="flex items-center">
+                        <i id="coherenceIcon" class="fas fa-check-circle text-2xl mr-3"></i>
+                        <div>
+                            <h4 id="coherenceTitle" class="font-semibold text-lg"></h4>
+                            <p id="coherenceMessage" class="text-sm"></p>
+                        </div>
                     </div>
                 </div>
                 
                 <!-- Boutons d'action -->
-                <div class="mt-6 flex justify-end gap-4">
+                <div class="mt-6 flex flex-col sm:flex-row justify-end gap-3 sm:gap-4">
                     <button type="button" id="resetGeneralStatsBtn" 
-                            class="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                            class="w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition-all duration-200 flex items-center justify-center">
                         <i class="fas fa-undo mr-2"></i>
-                        Réinitialiser
+                        <span class="text-sm sm:text-base">Réinitialiser</span>
                     </button>
                     
                     <button type="button" id="saveGeneralStatsBtn" 
-                            class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                            class="w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-all duration-200 flex items-center justify-center">
                         <i class="fas fa-save mr-2"></i>
                         @if($generalStats)
                             Mettre à jour les statistiques générales
@@ -201,8 +329,26 @@
         </div>
         @endif
 
+        <!-- Message d'information pour les candidats -->
+        <div id="candidateSectionInfo" class="bg-blue-50 border border-blue-200 rounded-2xl p-6 mb-6 animate-slide-in">
+            <div class="flex items-center">
+                <i class="fas fa-info-circle text-blue-600 text-2xl mr-4"></i>
+                <div>
+                    <h3 class="text-lg font-semibold text-blue-900 mb-2">📊 Étape suivante : Résultats par candidat</h3>
+                    <p class="text-blue-800">
+                        Pour accéder à la saisie des résultats par candidat, vous devez d'abord :
+                    </p>
+                    <ul class="list-disc list-inside text-blue-700 mt-2 space-y-1">
+                        <li>✅ Remplir tous les champs des statistiques générales</li>
+                        <li>✅ Vérifier que les données sont cohérentes</li>
+                        <li>✅ Enregistrer les statistiques générales</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
         <!-- Résultats par candidat -->
-        <div id="candidateResultsSection" class="bg-white rounded-2xl shadow-xl p-6 {{ $generalStats ? '' : 'hidden' }}">
+        <div id="candidateResultsSection" class="bg-white rounded-2xl shadow-xl p-6 hidden animate-slide-in">
             <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
                 <i class="fas fa-user-friends text-purple-600 mr-3"></i>
                 Résultats par candidat
@@ -435,8 +581,8 @@
 // Variables globales
 let generalStatsSaved = {{ $generalStats ? 'true' : 'false' }};
 let originalStats = {
-    total_registered_voters: {{ $generalStats['total_registered_voters'] ?? 0 }},
-    total_voters: {{ $generalStats['total_voters'] ?? 0 }},
+    total_registered_voters: {{ $generalStats['total_registered_voters'] ?? $votingOffice->registered_voters ?? 0 }},
+    total_voters: {{ $generalStats['total_registered_voters'] ?? $votingOffice->registered_voters ?? 0 }},
     total_invalid_votes: {{ $generalStats['total_invalid_votes'] ?? 0 }}
 };
 
@@ -489,11 +635,7 @@ function validateTotals() {
     
     console.log('Validation avec les statistiques:', { registeredVoters, totalVoters, invalidVotes, validVotes });
     
-    // Vérifications de cohérence
-    if (totalVoters > registeredVoters) {
-        showNotification('Le nombre de votants ne peut pas dépasser le nombre d\'inscrits', 'error');
-        return false;
-    }
+    // Vérifications de cohérence (supprimé car nombre de votants = nombre d'inscrits)
     
     if (invalidVotes > totalVoters) {
         showNotification('Le nombre de bulletins nuls ne peut pas dépasser le nombre de votants', 'error');
@@ -598,16 +740,15 @@ function updateCalculations() {
 
 // Vérifier les changements
 function checkForChanges() {
-    const registeredVotersElement = document.getElementById('total_registered_voters');
     const totalVotersElement = document.getElementById('total_voters');
     const invalidVotesElement = document.getElementById('invalid_votes');
     
-    if (!registeredVotersElement || !totalVotersElement || !invalidVotesElement) {
+    if (!totalVotersElement || !invalidVotesElement) {
         return;
     }
     
     const currentStats = {
-        total_registered_voters: parseInt(registeredVotersElement.value) || 0,
+        total_registered_voters: parseInt(totalVotersElement.value) || 0,
         total_voters: parseInt(totalVotersElement.value) || 0,
         total_invalid_votes: parseInt(invalidVotesElement.value) || 0
     };
@@ -636,16 +777,18 @@ async function saveGeneralStats() {
     }
     
     const formData = new FormData();
-    formData.append('total_registered_voters', document.getElementById('total_registered_voters').value);
+    formData.append('total_registered_voters', document.getElementById('total_voters').value); // Utiliser la valeur de total_voters
     formData.append('total_voters', document.getElementById('total_voters').value);
-    formData.append('total_valid_votes', document.getElementById('valid_votes').value);
-    formData.append('total_invalid_votes', document.getElementById('invalid_votes').value);
+    formData.append('valid_votes', document.getElementById('valid_votes').value);
+    formData.append('blank_votes', document.getElementById('blank_votes').value);
+    formData.append('invalid_votes', document.getElementById('invalid_votes').value);
     formData.append('_token', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
     
     const button = document.getElementById('saveGeneralStatsBtn');
     const originalText = button.innerHTML;
     button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Enregistrement...';
     button.disabled = true;
+    button.classList.add('loading');
     
     try {
         const response = await fetch(`/elections/{{ $election->id }}/voting-offices/{{ $votingOffice->id }}/results`, {
@@ -655,7 +798,6 @@ async function saveGeneralStats() {
         
         if (response.ok) {
             generalStatsSaved = true;
-            document.getElementById('candidateResultsSection').classList.remove('hidden');
             
             // Afficher la carte d'informations
             const infoCard = document.getElementById('generalStatsInfoCard');
@@ -665,15 +807,21 @@ async function saveGeneralStats() {
             
             // Mettre à jour les statistiques originales
             originalStats = {
-                total_registered_voters: parseInt(document.getElementById('total_registered_voters').value) || 0,
+                total_registered_voters: parseInt(document.getElementById('total_voters').value) || 0,
                 total_voters: parseInt(document.getElementById('total_voters').value) || 0,
-                total_invalid_votes: parseInt(document.getElementById('invalid_votes').value) || 0
+                valid_votes: parseInt(document.getElementById('valid_votes').value) || 0,
+                blank_votes: parseInt(document.getElementById('blank_votes').value) || 0,
+                invalid_votes: parseInt(document.getElementById('invalid_votes').value) || 0
             };
+            
+            // Vérifier si on peut afficher la section candidats
+            checkIfCanShowCandidateSection();
             
             button.innerHTML = '<i class="fas fa-save mr-2"></i>Mettre à jour les statistiques générales';
             button.disabled = false;
             button.classList.add('bg-blue-600', 'hover:bg-blue-700');
             button.classList.remove('bg-orange-600', 'hover:bg-orange-700');
+            button.classList.remove('loading');
             
             showNotification('Statistiques générales enregistrées avec succès', 'success');
         } else {
@@ -682,6 +830,7 @@ async function saveGeneralStats() {
     } catch (error) {
         button.innerHTML = originalText;
         button.disabled = false;
+        button.classList.remove('loading');
         showNotification('Erreur lors de l\'enregistrement des statistiques', 'error');
     }
 }
@@ -910,26 +1059,148 @@ function resetCandidates() {
     }
 }
 
+// Validation de cohérence en temps réel
+function validateCoherence() {
+    const totalVoters = parseInt(document.getElementById('total_voters').value) || 0;
+    const validVotes = parseInt(document.getElementById('valid_votes').value) || 0;
+    const blankVotes = parseInt(document.getElementById('blank_votes').value) || 0;
+    const invalidVotes = parseInt(document.getElementById('invalid_votes').value) || 0;
+    const registeredVoters = totalVoters; // Nombre de votants = Nombre d'inscrits
+    
+    const validationDiv = document.getElementById('coherenceValidation');
+    const icon = document.getElementById('coherenceIcon');
+    const title = document.getElementById('coherenceTitle');
+    const message = document.getElementById('coherenceMessage');
+    
+    // Calculer le total des votes
+    const totalCalculated = validVotes + blankVotes + invalidVotes;
+    
+    // Vérifications
+    let isValid = true;
+    let messages = [];
+    
+    // Vérification 1: Total votants = Suffrages + Blancs + Nuls
+    if (totalVoters > 0 && totalCalculated !== totalVoters) {
+        isValid = false;
+        messages.push(`Total votants (${totalVoters}) ≠ Suffrages + Blancs + Nuls (${totalCalculated})`);
+    }
+    
+    // Vérification 2: Votants ≤ Inscrits (supprimé car nombre de votants = nombre d'inscrits)
+    
+    // Vérification 3: Suffrages exprimés ≤ Votants
+    if (validVotes > totalVoters) {
+        isValid = false;
+        messages.push(`Suffrages exprimés (${validVotes}) > Votants (${totalVoters})`);
+    }
+    
+    // Afficher le résultat
+    if (totalVoters > 0 || validVotes > 0 || blankVotes > 0 || invalidVotes > 0) {
+        validationDiv.classList.remove('hidden');
+        
+        if (isValid) {
+            validationDiv.className = 'mt-4 p-4 rounded-xl bg-green-50 border border-green-200 animate-slide-in';
+            icon.className = 'fas fa-check-circle text-2xl mr-3 text-green-600';
+            title.textContent = '✅ Données cohérentes';
+            title.className = 'font-semibold text-lg text-green-800';
+            message.textContent = `Total: ${totalVoters} = ${validVotes} exprimés + ${blankVotes} blancs + ${invalidVotes} nuls`;
+            message.className = 'text-sm text-green-700';
+            
+            // Animation de succès
+            validationDiv.style.animation = 'slideInUp 0.5s ease-out';
+        } else {
+            validationDiv.className = 'mt-4 p-4 rounded-xl bg-red-50 border border-red-200 animate-shake';
+            icon.className = 'fas fa-exclamation-triangle text-2xl mr-3 text-red-600';
+            title.textContent = '⚠️ Incohérences détectées';
+            title.className = 'font-semibold text-lg text-red-800';
+            message.textContent = messages.join(', ');
+            message.className = 'text-sm text-red-700';
+            
+            // Animation d'erreur
+            validationDiv.style.animation = 'shake 0.5s ease-in-out';
+        }
+    } else {
+        validationDiv.classList.add('hidden');
+    }
+    
+    // Vérifier si on peut afficher la section candidats
+    checkIfCanShowCandidateSection();
+}
+
+// Vérifier si toutes les statistiques générales sont complètes et cohérentes
+function checkIfCanShowCandidateSection() {
+    const totalVoters = parseInt(document.getElementById('total_voters').value) || 0;
+    const validVotes = parseInt(document.getElementById('valid_votes').value) || 0;
+    const blankVotes = parseInt(document.getElementById('blank_votes').value) || 0;
+    const invalidVotes = parseInt(document.getElementById('invalid_votes').value) || 0;
+    const registeredVoters = totalVoters; // Nombre de votants = Nombre d'inscrits
+    
+    // Vérifier si tous les champs sont remplis
+    const allFieldsFilled = totalVoters > 0 && validVotes >= 0 && blankVotes >= 0 && invalidVotes >= 0;
+    
+    // Vérifier la cohérence
+    const totalCalculated = validVotes + blankVotes + invalidVotes;
+    const isCoherent = totalCalculated === totalVoters;
+    
+    const candidateSection = document.getElementById('candidateResultsSection');
+    
+    if (allFieldsFilled && isCoherent && generalStatsSaved) {
+        // Afficher la section candidats avec une animation améliorée
+        candidateSection.classList.remove('hidden');
+        candidateSection.classList.add('animate-slide-in');
+        
+        // Masquer le message d'information
+        const infoSection = document.getElementById('candidateSectionInfo');
+        if (infoSection) {
+            infoSection.style.opacity = '0';
+            infoSection.style.transform = 'translateY(-10px)';
+            setTimeout(() => {
+                infoSection.style.display = 'none';
+            }, 300);
+        }
+        
+        // Afficher un message d'information avec animation
+        showNotification('✅ Statistiques générales validées ! Vous pouvez maintenant saisir les résultats par candidat.', 'success');
+        
+        // Ajouter une animation de pulse au bouton de sauvegarde
+        const saveBtn = document.getElementById('saveGeneralStatsBtn');
+        if (saveBtn) {
+            saveBtn.classList.add('animate-pulse-btn');
+            setTimeout(() => {
+                saveBtn.classList.remove('animate-pulse-btn');
+            }, 3000);
+        }
+    } else {
+        // Masquer la section candidats avec animation
+        candidateSection.classList.add('hidden');
+        candidateSection.classList.remove('animate-slide-in');
+        
+        // Afficher le message d'information
+        const infoSection = document.getElementById('candidateSectionInfo');
+        if (infoSection) {
+            infoSection.style.display = 'block';
+            infoSection.style.opacity = '1';
+            infoSection.style.transform = 'translateY(0)';
+        }
+    }
+}
+
 // Initialisation
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Page de saisie des résultats chargée');
     
     // Ajouter les événements avec vérifications de sécurité
     setTimeout(function() {
-        const totalRegisteredVoters = document.getElementById('total_registered_voters');
         const totalVoters = document.getElementById('total_voters');
         const invalidVotes = document.getElementById('invalid_votes');
+        const validVotes = document.getElementById('valid_votes');
+        const blankVotes = document.getElementById('blank_votes');
         
-        if (totalRegisteredVoters) {
-            totalRegisteredVoters.addEventListener('input', () => {
-                validateTotals();
-                checkForChanges();
-            });
-        }
+        // Supprimé : totalRegisteredVoters n'existe plus
         
         if (totalVoters) {
             totalVoters.addEventListener('input', () => {
                 validateTotals();
+                validateCoherence();
                 checkForChanges();
                 if (generalStatsSaved) {
                     updateCalculations();
@@ -940,16 +1211,24 @@ document.addEventListener('DOMContentLoaded', function() {
         if (invalidVotes) {
             invalidVotes.addEventListener('input', () => {
                 validateTotals();
+                validateCoherence();
                 checkForChanges();
             });
         }
         
-        // Événement pour le champ Suffrages exprimés
-        const validVotes = document.getElementById('valid_votes');
         if (validVotes) {
             validVotes.addEventListener('input', () => {
                 console.log('Suffrages exprimés modifiés:', validVotes.value);
+                validateCoherence();
                 updateCalculations();
+            });
+        }
+        
+        if (blankVotes) {
+            blankVotes.addEventListener('input', () => {
+                console.log('Bulletins blancs modifiés:', blankVotes.value);
+                validateCoherence();
+                checkForChanges();
             });
         }
         

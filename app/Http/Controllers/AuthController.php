@@ -90,26 +90,17 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
-            'role' => 'required|in:admin,superviseur,agent,observateur',
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:500',
-            'region_id' => 'nullable|exists:regions,id',
-            'department_id' => 'nullable|exists:departments,id',
-            'commune_id' => 'nullable|exists:communes,id',
-            'sous_prefecture_id' => 'nullable|exists:sous_prefectures,id',
         ]);
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'role' => $request->role,
             'phone' => $request->phone,
             'address' => $request->address,
-            'region_id' => $request->region_id,
-            'department_id' => $request->department_id,
-            'commune_id' => $request->commune_id,
-            'sous_prefecture_id' => $request->sous_prefecture_id,
+            'is_active' => true,
         ]);
 
         Auth::login($user);

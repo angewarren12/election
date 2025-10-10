@@ -1,5 +1,5 @@
 <!-- Overlay pour mobile -->
-<div id="sidebarOverlay" class="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 lg:hidden hidden"></div>
+<div id="sidebarOverlay" class="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden hidden transition-opacity duration-300"></div>
 
 <!-- Sidebar -->
 <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 sidebar-transition">
@@ -48,6 +48,12 @@
                 <a href="{{ route('realtime.index') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg {{ request()->routeIs('realtime.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50' }}">
                     <i class="fas fa-chart-line mr-3 {{ request()->routeIs('realtime.*') ? 'text-blue-600' : 'text-gray-400' }}"></i>
                     Monitoring Temps Réel
+                </a>
+
+                <!-- Comptage -->
+                <a href="{{ route('counting.index') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg {{ request()->routeIs('counting.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50' }}">
+                    <i class="fas fa-calculator mr-3 {{ request()->routeIs('counting.*') ? 'text-blue-600' : 'text-gray-400' }}"></i>
+                    Comptage
                 </a>
 
                 <!-- Gestion des Rôles -->

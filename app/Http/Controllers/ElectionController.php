@@ -276,7 +276,7 @@ class ElectionController extends Controller
     {
         $user = auth()->user();
         $query = VotingPlace::where('election_id', $election->id)
-            ->with(['commune.sousPrefecture.department.region', 'votingOffices.votingResults']);
+            ->with(['commune.department.region', 'votingOffices.votingResults']);
         
         // Filtrage selon le rôle de l'utilisateur
         if (!$user->isAdmin()) {
@@ -314,7 +314,7 @@ class ElectionController extends Controller
         ->get();
         
         // Récupérer seulement les sous-préfectures qui ont des lieux de vote pour cette élection
-        $sousPrefectures = SousPrefecture::whereHas('communes.votingPlaces', function($query) use ($election) {
+        $sousPrefectures = SousPrefecture::whereHas('votingPlaces', function($query) use ($election) {
             $query->where('election_id', $election->id);
         })
         ->where('is_active', true)
@@ -347,13 +347,13 @@ class ElectionController extends Controller
             $query->where('voting_place_id', $request->voting_place_id);
         }
         
-        $votingOffices = $query->with(['votingPlace.commune.sousPrefecture.department.region', 'votingResults' => function($query) {
+        $votingOffices = $query->with(['votingPlace.commune.department.region', 'votingResults' => function($query) {
             $query->latest()->limit(1); // Charger seulement le dernier résultat pour chaque bureau
         }])
         ->paginate(10);
         
         $votingPlaces = VotingPlace::where('election_id', $election->id)
-            ->with(['commune.sousPrefecture.department.region'])
+            ->with(['commune.department.region'])
             ->get();
         
         // Calculer les statistiques basées sur les bureaux filtrés par rôle
@@ -443,7 +443,7 @@ class ElectionController extends Controller
     public function showVotingPlace(VotingPlace $votingPlace)
     {
         try {
-            $votingPlace->load(['commune.sousPrefecture.department.region']);
+            $votingPlace->load(['commune.department.region']);
             
             return response()->json([
                 'success' => true,
@@ -495,7 +495,7 @@ class ElectionController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Lieu de vote créé avec succès !',
-                    'votingPlace' => $votingPlace->load(['commune.sousPrefecture.department.region'])
+                    'votingPlace' => $votingPlace->load(['commune.department.region'])
                 ]);
             }
 
@@ -540,7 +540,7 @@ class ElectionController extends Controller
      */
     public function createVotingOffice(Election $election, VotingPlace $votingPlace)
     {
-        $votingPlace->load(['commune.sousPrefecture.department.region']);
+        $votingPlace->load(['commune.department.region']);
         return view('elections.create-voting-office', compact('election', 'votingPlace'));
     }
 
@@ -549,7 +549,7 @@ class ElectionController extends Controller
      */
     public function createVotingPlace(Election $election)
     {
-        $communes = Commune::where('is_active', true)->with('sousPrefecture.department.region')->get();
+        $communes = Commune::where('is_active', true)->with('department.region')->get();
         $sousPrefectures = SousPrefecture::where('is_active', true)->with('department.region')->get();
         
         return view('elections.create-voting-place', compact('election', 'communes', 'sousPrefectures'));
@@ -578,7 +578,7 @@ class ElectionController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Lieu de vote modifié avec succès !',
-                'votingPlace' => $votingPlace->load(['commune.sousPrefecture.department.region'])
+                    'votingPlace' => $votingPlace->load(['commune.department.region'])
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
@@ -620,7 +620,7 @@ class ElectionController extends Controller
     public function showVotingOffice(VotingOffice $votingOffice)
     {
         try {
-            $votingOffice->load(['votingPlace.commune.sousPrefecture.department.region']);
+            $votingOffice->load(['votingPlace.commune.department.region']);
             
             return response()->json([
                 'success' => true,
@@ -660,7 +660,7 @@ class ElectionController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Bureau de vote créé avec succès !',
-                    'votingOffice' => $votingOffice->load(['votingPlace.commune.sousPrefecture.department.region'])
+                    'votingOffice' => $votingOffice->load(['votingPlace.commune.department.region'])
                 ]);
             }
 
@@ -723,7 +723,7 @@ class ElectionController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Bureau de vote modifié avec succès !',
-                'votingOffice' => $votingOffice->load(['votingPlace.commune.sousPrefecture.department.region'])
+                'votingOffice' => $votingOffice->load(['votingPlace.commune.department.region'])
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
