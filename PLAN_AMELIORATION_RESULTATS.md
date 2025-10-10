@@ -202,3 +202,4 @@ Schema::create('election_results_history', function (Blueprint $table) {
 - Environnement de test
 - Documentation complète
 - Formation en amont
+

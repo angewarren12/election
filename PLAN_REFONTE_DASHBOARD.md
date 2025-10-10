@@ -652,3 +652,4 @@ class QuickActionsService
 **Date de création** : 10 octobre 2025  
 **Statut** : 📋 Plan de refonte détaillé  
 **Priorité** : 🔥 Haute (améliore significativement l'UX)
+

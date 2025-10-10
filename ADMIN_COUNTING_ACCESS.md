@@ -156,3 +156,4 @@ L'interface de comptage reste identique pour l'admin et les superviseurs :
 **Date de mise en œuvre** : 10 octobre 2025  
 **Statut** : ✅ Opérationnel et testé
 
+

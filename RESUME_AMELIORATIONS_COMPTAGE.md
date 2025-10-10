@@ -150,3 +150,4 @@ Le système de comptage est maintenant **moderne, intuitif et complet** avec :
 7. **Design responsive** adapté à tous les appareils
 
 Le système est prêt pour une utilisation en production avec un taux de participation suivi en temps réel ! 🚀
+

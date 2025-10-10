@@ -228,3 +228,4 @@ L'admin peut maintenant :
 **Date de mise en œuvre** : 10 octobre 2025  
 **Statut** : ✅ Opérationnel et testé
 
+

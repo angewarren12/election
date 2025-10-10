@@ -52,3 +52,4 @@ class UpdateVotingOfficesPopulationSeeder extends Seeder
         echo "   📈 Maximum: {$maxPopulation} électeurs\n";
     }
 }
+

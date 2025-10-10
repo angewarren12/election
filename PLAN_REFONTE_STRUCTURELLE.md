@@ -240,3 +240,4 @@ CREATE TABLE candidate_votes (
 3. **Démarrage** de la Phase 1
 
 **Êtes-vous prêt à commencer la refonte structurelle ?** 🚀
+
