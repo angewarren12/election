@@ -241,3 +241,5 @@ CREATE TABLE candidate_votes (
 
 **Êtes-vous prêt à commencer la refonte structurelle ?** 🚀
 
+
+

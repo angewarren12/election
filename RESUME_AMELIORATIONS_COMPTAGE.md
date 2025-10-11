@@ -151,3 +151,5 @@ Le système de comptage est maintenant **moderne, intuitif et complet** avec :
 
 Le système est prêt pour une utilisation en production avec un taux de participation suivi en temps réel ! 🚀
 
+
+
