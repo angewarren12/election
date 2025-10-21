@@ -70,6 +70,14 @@ class CountSession extends Model
         ]);
     }
 
+    public function completeWithElection()
+    {
+        $this->update([
+            'status' => 'completed',
+            'end_time' => $this->election->end_date ?? now()
+        ]);
+    }
+
     public function isActive()
     {
         return $this->status === 'active';

@@ -75,6 +75,12 @@
                         Mon Profil
                     </a>
                     
+                    <!-- Changer mot de passe -->
+                    <a href="{{ route('password.change') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                        <i class="fas fa-key mr-3 text-gray-400"></i>
+                        Changer mot de passe
+                    </a>
+                    
                     <!-- Tendances -->
                     @if(auth()->user()->isAdmin())
                     <a href="{{ route('realtime.index') }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">

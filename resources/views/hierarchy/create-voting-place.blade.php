@@ -3,15 +3,15 @@
 @section('title', 'Créer un lieu de vote - ' . $commune->name)
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-3 sm:space-y-4 sm:space-y-6">
     <!-- En-tête avec breadcrumb -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <nav class="flex mb-4" aria-label="Breadcrumb">
+            <nav class="flex mb-3 sm:mb-4" aria-label="Breadcrumb">
                 <ol class="inline-flex items-center space-x-1 md:space-x-3">
                     <li class="inline-flex items-center">
                         <a href="{{ route('hierarchy.index') }}" class="text-gray-700 hover:text-blue-600">
-                            <i class="fas fa-home mr-2"></i>Hiérarchie
+                            <i class="fas fa-home mr-1 sm:mr-2"></i>Hiérarchie
                         </a>
                     </li>
                     @if($commune->sousPrefecture)
@@ -53,7 +53,7 @@
                 </ol>
             </nav>
             
-            <h1 class="text-3xl font-bold text-gray-900">Créer un lieu de vote</h1>
+            <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Créer un lieu de vote</h1>
             <p class="mt-2 text-gray-600">
                 Commune: {{ $commune->name }}
                 @if($commune->sousPrefecture && $commune->sousPrefecture->department)
@@ -62,10 +62,10 @@
             </p>
         </div>
         
-        <div class="mt-4 sm:mt-0 flex space-x-3">
+        <div class="mt-4 sm:mt-0 flex flex-wrap gap-2 sm:gap-3">
             <a href="{{ route('hierarchy.communes.show', $commune) }}" 
                class="flex items-center px-4 py-2 text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors duration-200">
-                <i class="fas fa-arrow-left mr-2"></i>Retour à la commune
+                <i class="fas fa-arrow-left mr-1 sm:mr-2"></i>Retour à la commune
             </a>
         </div>
     </div>
@@ -73,19 +73,19 @@
     <!-- Formulaire de création -->
     <div class="metro-card">
         <div class="px-6 py-4 border-b border-gray-200">
-            <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+            <h2 class="text-sm sm:text-xl font-semibold text-gray-900 flex items-center">
                 <i class="fas fa-map-marker-alt text-red-600 mr-3"></i>
                 Informations du lieu de vote
             </h2>
         </div>
         
-        <form action="{{ route('hierarchy.communes.voting-places.store', $commune) }}" method="POST" class="p-6">
+        <form action="{{ route('hierarchy.communes.voting-places.store', $commune) }}" method="POST" class="p-3 sm:p-4 sm:p-6">
             @csrf
             
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 sm:p-4 sm:p-6">
                 <!-- Nom du lieu de vote -->
                 <div class="md:col-span-2">
-                    <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="name" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                         Nom du lieu de vote <span class="text-red-500">*</span>
                     </label>
                     <input type="text" 
@@ -102,7 +102,7 @@
 
                 <!-- Adresse -->
                 <div class="md:col-span-2">
-                    <label for="address" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="address" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                         Adresse complète <span class="text-red-500">*</span>
                     </label>
                     <textarea id="address" 
@@ -118,7 +118,7 @@
 
                 <!-- Élection -->
                 <div class="md:col-span-2">
-                    <label for="election_id" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="election_id" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                         Élection <span class="text-red-500">*</span>
                     </label>
                     <select id="election_id" 
@@ -139,7 +139,7 @@
 
                 <!-- Latitude -->
                 <div>
-                    <label for="latitude" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="latitude" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                         Latitude
                     </label>
                     <input type="number" 
@@ -158,7 +158,7 @@
 
                 <!-- Longitude -->
                 <div>
-                    <label for="longitude" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="longitude" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                         Longitude
                     </label>
                     <input type="number" 
@@ -177,7 +177,7 @@
 
                 <!-- Description -->
                 <div class="md:col-span-2">
-                    <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="description" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                         Description (optionnel)
                     </label>
                     <textarea id="description" 
@@ -214,7 +214,7 @@
                 </a>
                 <button type="submit" 
                         class="px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-medium rounded-xl transition-colors duration-200">
-                    <i class="fas fa-save mr-2"></i>Créer le lieu de vote
+                    <i class="fas fa-save mr-1 sm:mr-2"></i>Créer le lieu de vote
                 </button>
             </div>
         </form>

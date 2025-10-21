@@ -14,16 +14,16 @@
             <div class="mx-auto h-16 w-16 bg-white rounded-full flex items-center justify-center shadow-lg">
                 <i class="fas fa-vote-yea text-3xl text-blue-600"></i>
             </div>
-            <h2 class="mt-6 text-3xl font-bold text-white">Election CI</h2>
+            <h2 class="mt-6 text-2xl sm:text-3xl font-bold text-white">Election CI</h2>
             <p class="mt-2 text-sm text-blue-200">Créer un nouveau compte</p>
         </div>
 
         <!-- Formulaire d'inscription -->
         <div class="bg-white rounded-lg shadow-xl p-8">
-            <h3 class="text-2xl font-bold text-gray-900 text-center mb-6">Inscription</h3>
+            <h3 class="text-xl sm:text-2xl font-bold text-gray-900 text-center mb-3 sm:mb-4 sm:mb-6">Inscription</h3>
             
             @if ($errors->any())
-                <div class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                <div class="mb-3 sm:mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
                     <ul class="list-disc list-inside">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -32,14 +32,14 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('register') }}" class="space-y-6">
+            <form method="POST" action="{{ route('register') }}" class="space-y-3 sm:space-y-4 sm:space-y-6">
                 @csrf
                 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-3 sm:p-4 sm:p-6">
                     <!-- Nom complet -->
                     <div class="md:col-span-2">
-                        <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-user mr-2"></i>Nom complet
+                        <label for="name" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-user mr-1 sm:mr-2"></i>Nom complet
                         </label>
                         <input id="name" 
                                name="name" 
@@ -54,8 +54,8 @@
 
                     <!-- Email -->
                     <div>
-                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-envelope mr-2"></i>Adresse Email
+                        <label for="email" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-envelope mr-1 sm:mr-2"></i>Adresse Email
                         </label>
                         <input id="email" 
                                name="email" 
@@ -70,8 +70,8 @@
 
                     <!-- Téléphone -->
                     <div>
-                        <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-phone mr-2"></i>Téléphone
+                        <label for="phone" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-phone mr-1 sm:mr-2"></i>Téléphone
                         </label>
                         <input id="phone" 
                                name="phone" 
@@ -85,8 +85,8 @@
 
                     <!-- Mot de passe -->
                     <div>
-                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-lock mr-2"></i>Mot de passe
+                        <label for="password" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-lock mr-1 sm:mr-2"></i>Mot de passe
                         </label>
                         <input id="password" 
                                name="password" 
@@ -100,8 +100,8 @@
 
                     <!-- Confirmation mot de passe -->
                     <div>
-                        <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-lock mr-2"></i>Confirmer le mot de passe
+                        <label for="password_confirmation" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-lock mr-1 sm:mr-2"></i>Confirmer le mot de passe
                         </label>
                         <input id="password_confirmation" 
                                name="password_confirmation" 
@@ -112,8 +112,8 @@
 
                     <!-- Rôle -->
                     <div>
-                        <label for="role" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-user-tag mr-2"></i>Rôle
+                        <label for="role" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-user-tag mr-1 sm:mr-2"></i>Rôle
                         </label>
                         <select id="role" 
                                 name="role" 
@@ -132,8 +132,8 @@
 
                     <!-- Région -->
                     <div>
-                        <label for="region_id" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-map-marker-alt mr-2"></i>Région
+                        <label for="region_id" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-map-marker-alt mr-1 sm:mr-2"></i>Région
                         </label>
                         <select id="region_id" 
                                 name="region_id" 
@@ -152,8 +152,8 @@
 
                     <!-- Département -->
                     <div>
-                        <label for="department_id" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-map mr-2"></i>Département
+                        <label for="department_id" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-map mr-1 sm:mr-2"></i>Département
                         </label>
                         <select id="department_id" 
                                 name="department_id" 
@@ -172,8 +172,8 @@
 
                     <!-- Commune -->
                     <div>
-                        <label for="commune_id" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-building mr-2"></i>Commune
+                        <label for="commune_id" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-building mr-1 sm:mr-2"></i>Commune
                         </label>
                         <select id="commune_id" 
                                 name="commune_id" 
@@ -192,8 +192,8 @@
 
                     <!-- Sous-préfecture -->
                     <div>
-                        <label for="sous_prefecture_id" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-landmark mr-2"></i>Sous-préfecture
+                        <label for="sous_prefecture_id" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-landmark mr-1 sm:mr-2"></i>Sous-préfecture
                         </label>
                         <select id="sous_prefecture_id" 
                                 name="sous_prefecture_id" 
@@ -212,8 +212,8 @@
 
                     <!-- Adresse -->
                     <div class="md:col-span-2">
-                        <label for="address" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-home mr-2"></i>Adresse
+                        <label for="address" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-home mr-1 sm:mr-2"></i>Adresse
                         </label>
                         <textarea id="address" 
                                   name="address" 
@@ -229,12 +229,12 @@
                 <div class="flex items-center justify-between">
                     <a href="{{ route('login') }}" 
                        class="text-sm text-blue-600 hover:text-blue-500 transition duration-150 ease-in-out">
-                        <i class="fas fa-arrow-left mr-2"></i>Retour à la connexion
+                        <i class="fas fa-arrow-left mr-1 sm:mr-2"></i>Retour à la connexion
                     </a>
                     
                     <button type="submit" 
-                            class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-150 ease-in-out">
-                        <i class="fas fa-user-plus mr-2"></i>S'inscrire
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 sm:py-3 px-4 sm:px-6 rounded-lg transition duration-150 ease-in-out">
+                        <i class="fas fa-user-plus mr-1 sm:mr-2"></i>S'inscrire
                     </button>
                 </div>
             </form>

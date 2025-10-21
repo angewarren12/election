@@ -97,4 +97,72 @@ class VotingPlace extends Model
     {
         return $this->hasMany(VotingOffice::class);
     }
+
+    /**
+     * Get the total number of registered voters in this voting place.
+     */
+    public function getTotalRegisteredVotersAttribute()
+    {
+        return $this->votingOffices()->sum('registered_voters');
+    }
+
+    /**
+     * Get the total number of voters who voted in this voting place.
+     */
+    public function getTotalVotersAttribute()
+    {
+        // Récupérer depuis les résultats de vote
+        $votingOfficeIds = $this->votingOffices()->pluck('id');
+        if ($votingOfficeIds->isEmpty()) {
+            return 0;
+        }
+        
+        return \App\Models\VotingResult::whereIn('voting_office_id', $votingOfficeIds)
+            ->where('candidate_id', 1) // OUATTARA (premier candidat)
+            ->sum('total_voters');
+    }
+
+    /**
+     * Get the total number of valid votes in this voting place.
+     */
+    public function getTotalValidVotesAttribute()
+    {
+        // Récupérer depuis les résultats de vote
+        $votingOfficeIds = $this->votingOffices()->pluck('id');
+        if ($votingOfficeIds->isEmpty()) {
+            return 0;
+        }
+        
+        return \App\Models\VotingResult::whereIn('voting_office_id', $votingOfficeIds)
+            ->where('candidate_id', 1) // OUATTARA (premier candidat)
+            ->sum('total_valid_votes');
+    }
+
+    /**
+     * Get the participation rate for this voting place.
+     */
+    public function getParticipationRateAttribute()
+    {
+        $registered = $this->total_registered_voters;
+        if ($registered > 0) {
+            return ($this->total_voters / $registered) * 100;
+        }
+        return 0;
+    }
+
+    /**
+     * Get the formatted participation rate for this voting place.
+     */
+    public function getFormattedParticipationRateAttribute()
+    {
+        return number_format($this->participation_rate, 1) . '%';
+    }
+
+    /**
+     * Get the total number of voting offices count attribute.
+     */
+    public function getVotingOfficesCountAttribute()
+    {
+        return $this->votingOffices()->count();
+    }
 }

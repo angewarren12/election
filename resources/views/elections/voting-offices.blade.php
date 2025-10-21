@@ -84,7 +84,7 @@
         <div class="bg-gradient-to-r from-green-600 to-teal-600 px-6 py-6 rounded-t-xl">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
                 <div class="flex items-center mb-4 lg:mb-0">
-                    <div class="w-16 h-16 bg-white bg-opacity-20 rounded-2xl flex items-center justify-center mr-4">
+                    <div class="w-16 h-16 bg-white bg-opacity-20 rounded-2xl flex items-center justify-center mr-3 sm:mr-4">
                         <i class="fas fa-vote-yea text-white text-2xl"></i>
                     </div>
                     <div>
@@ -182,22 +182,55 @@
 </div>
 @endif
 
+<!-- Information sur la zone d'affectation (pour les superviseurs) -->
+@if(!auth()->user()->isAdmin())
+<div class="metro-card mb-6">
+    <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+            <i class="fas fa-map-marker-alt text-green-600 mr-3"></i>
+            Votre zone d'affectation
+        </h2>
+        <p class="text-sm text-gray-600 mt-2">
+            <i class="fas fa-info-circle mr-2"></i>
+            Les bureaux de vote affichés correspondent à votre zone d'affectation.
+        </p>
+        
+        <!-- Information sur la zone d'affectation -->
+        <div class="mt-4 p-4 bg-green-50 border border-green-200 rounded-xl">
+            <div class="flex items-start">
+                <i class="fas fa-user-check text-green-600 mr-3 mt-1"></i>
+                <div>
+                    <h4 class="text-sm font-semibold text-green-900 mb-1">Zone assignée</h4>
+                    <p class="text-sm text-green-700">
+                        @php
+                            $user = auth()->user();
+                            $assignedZone = $user->getAssignedZoneName($election->id);
+                        @endphp
+                        {{ $assignedZone ?: 'Aucune zone assignée' }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
 <!-- Statistiques -->
-<div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
+<div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 mb-8">
     @if(request('voting_place_id'))
         @php
             $filteredPlace = $votingPlaces->firstWhere('id', request('voting_place_id'));
         @endphp
         @if($filteredPlace)
         <div class="metro-card bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200">
-            <div class="p-6">
+            <div class="p-4 sm:p-6">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mr-4">
-                        <i class="fas fa-filter text-blue-600 text-xl"></i>
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-blue-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
+                        <i class="fas fa-filter text-blue-600 text-sm sm:text-xl"></i>
                     </div>
                     <div>
-                        <p class="text-sm font-medium text-gray-500">Contexte</p>
-                        <p class="text-lg font-bold text-gray-900">{{ $filteredPlace->name }}</p>
+                        <p class="text-xs sm:text-sm font-medium text-gray-500">Contexte</p>
+                        <p class="text-sm sm:text-lg font-bold text-gray-900 break-words">{{ $filteredPlace->name }}</p>
                     </div>
                 </div>
             </div>
@@ -205,81 +238,127 @@
         @endif
     @endif
     <div class="metro-card">
-        <div class="p-6">
+        <div class="p-4 sm:p-4 sm:p-6">
             <div class="flex items-center">
-                <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mr-4">
-                    <i class="fas fa-vote-yea text-green-600 text-xl"></i>
+                <div class="w-10 h-10 sm:w-12 sm:h-12 bg-green-100 rounded-xl flex items-center justify-center mr-3 sm:mr-3 sm:mr-4">
+                    <i class="fas fa-vote-yea text-green-600 text-sm sm:text-xl"></i>
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Total bureaux</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $totalVotingOffices }}</p>
+                    <p class="text-xs sm:text-xs sm:text-sm font-medium text-gray-500">Total bureaux</p>
+                    <p class="text-lg sm:text-lg sm:text-2xl font-bold text-gray-900">{{ $totalVotingOffices }}</p>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="metro-card">
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="flex items-center">
-                <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mr-4">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 bg-blue-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
                     <i class="fas fa-check-circle text-blue-600 text-xl"></i>
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Bureaux avec résultats</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $totalOfficesWithResults ?? 0 }}</p>
+                    <p class="text-xs sm:text-sm font-medium text-gray-500">Bureaux avec résultats</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $totalOfficesWithResults ?? 0 }}</p>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="metro-card">
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="flex items-center">
-                <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center mr-4">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 bg-orange-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
                     <i class="fas fa-vote-yea text-orange-600 text-xl"></i>
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Total votants</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $totalVoters ?? 0 }}</p>
+                    <p class="text-xs sm:text-sm font-medium text-gray-500">Total votants</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $totalVoters ?? 0 }}</p>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="metro-card">
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="flex items-center">
-                <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mr-4">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 bg-purple-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
                     <i class="fas fa-users text-purple-600 text-xl"></i>
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Total électeurs</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $totalRegisteredVoters }}</p>
+                    <p class="text-xs sm:text-sm font-medium text-gray-500">Total électeurs</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $totalRegisteredVoters }}</p>
                 </div>
             </div>
         </div>
     </div>
     
     <div class="metro-card">
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="flex items-center">
-                <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mr-4">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 bg-green-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
                     <i class="fas fa-check-circle text-green-600 text-xl"></i>
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Total votes valides</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $totalValidVotes ?? 0 }}</p>
+                    <p class="text-xs sm:text-sm font-medium text-gray-500">Total votes valides</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $totalValidVotes ?? 0 }}</p>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Barre de recherche rapide (pour tous les utilisateurs) -->
+<!-- Filtres détaillés -->
+@if(auth()->user()->isAdmin())
+<!-- Filtres avancés pour les admins -->
 <div class="metro-card mb-6">
-    <div class="p-6">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div class="flex flex-col sm:flex-row gap-4">
+    <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+            <i class="fas fa-filter text-green-600 mr-3"></i>
+            Filtres avancés
+        </h2>
+        <p class="text-sm text-gray-600 mt-2">
+            <i class="fas fa-info-circle mr-2"></i>
+            Filtrez les bureaux de vote selon vos critères.
+        </p>
+    </div>
+    <div class="p-4 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
+            <div class="flex flex-col sm:flex-row gap-3 sm:gap-4">
+                <div class="flex-1">
+                    <input type="text" 
+                           placeholder="Rechercher un bureau de vote..." 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200">
+                </div>
+                <div class="flex gap-2">
+                    <select class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200">
+                        <option value="">Tous les lieux</option>
+                        @foreach($votingPlaces as $place)
+                            <option value="{{ $place->id }}">{{ $place->name }}</option>
+                        @endforeach
+                    </select>
+                    <select class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200">
+                        <option value="">Toutes les régions</option>
+                        <!-- Options des régions -->
+                    </select>
+                </div>
+            </div>
+@else
+<!-- Filtres géographiques pour les superviseurs -->
+<div class="metro-card mb-6">
+    <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+            <i class="fas fa-map-marker-alt text-green-600 mr-3"></i>
+            Filtres géographiques
+        </h2>
+        <p class="text-sm text-gray-600 mt-2">
+            <i class="fas fa-info-circle mr-2"></i>
+            Filtrez les bureaux de vote selon votre zone d'affectation.
+        </p>
+    </div>
+    <div class="p-4 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
+            <div class="flex flex-col sm:flex-row gap-3 sm:gap-4">
                 <div class="flex-1">
                     <input type="text" 
                            placeholder="Rechercher un bureau de vote..." 
@@ -290,22 +369,42 @@
                         <option value="">Tous les lieux</option>
                         @foreach($votingPlaces as $place)
                             @php
-                                $isAssigned = auth()->user()->isAdmin() || 
-                                             auth()->user()->getAssignedVotingPlaces($election->id)->pluck('id')->contains($place->id);
+                                $isAssigned = auth()->user()->getAssignedVotingPlaces($election->id)->pluck('id')->contains($place->id);
                             @endphp
                             @if($isAssigned)
                                 <option value="{{ $place->id }}">{{ $place->name }}</option>
                             @endif
                         @endforeach
                     </select>
-                    @if(auth()->user()->isAdmin())
+                    @php
+                        $user = auth()->user();
+                        $primaryRole = $user->getPrimaryRole($election->id);
+                    @endphp
+                    @if($primaryRole === 'region_supervisor')
                     <select class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200">
-                        <option value="">Toutes les régions</option>
-                        <!-- Options des régions -->
+                        <option value="">Tous les départements</option>
+                        @foreach($user->getAssignedDepartments($election->id) as $department)
+                            <option value="{{ $department->id }}">{{ $department->name }}</option>
+                        @endforeach
+                    </select>
+                    @elseif($primaryRole === 'department_supervisor')
+                    <select class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200">
+                        <option value="">Toutes les communes</option>
+                        @foreach($user->getAssignedCommunes($election->id) as $commune)
+                            <option value="{{ $commune->id }}">{{ $commune->name }}</option>
+                        @endforeach
+                    </select>
+                    @elseif($primaryRole === 'sous_prefecture_supervisor')
+                    <select class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200">
+                        <option value="">Toutes les sous-préfectures</option>
+                        @foreach($user->getAssignedSousPrefectures($election->id) as $sousPrefecture)
+                            <option value="{{ $sousPrefecture->id }}">{{ $sousPrefecture->name }}</option>
+                        @endforeach
                     </select>
                     @endif
                 </div>
             </div>
+@endif
             <div class="flex gap-2">
                 @if(auth()->user()->isAdmin())
                 <button class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-all duration-200">
@@ -333,15 +432,15 @@
     @if($votingOffices->count() > 0)
     <div class="divide-y divide-gray-200">
         @foreach($votingOffices as $office)
-        <div class="p-6 hover:bg-gray-50 transition-colors duration-200">
+        <div class="p-4 sm:p-6 hover:bg-gray-50 transition-colors duration-200">
             <div class="flex items-start justify-between">
                 <div class="flex items-start">
-                    <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mr-4">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-green-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
                         <i class="fas fa-vote-yea text-green-600"></i>
                     </div>
                     <div class="flex-1">
                         <h4 class="text-lg font-semibold text-gray-900 mb-2">{{ $office->name }}</h4>
-                        <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600 mb-3">
+                        <div class="flex flex-wrap items-center gap-3 sm:gap-4 text-sm text-gray-600 mb-3">
                             <span class="flex items-center">
                                 <i class="fas fa-map-marker-alt mr-2"></i>
                                 {{ $office->votingPlace->name }}
@@ -364,7 +463,7 @@
                             $totalVoters = $officeResults ? $officeResults->total_voters : 0;
                             $validVotes = $officeResults ? $officeResults->total_valid_votes : 0;
                         @endphp
-                        <div class="grid grid-cols-3 gap-4 text-sm">
+                        <div class="grid grid-cols-3 gap-3 sm:gap-4 text-sm">
                             <div class="bg-blue-50 px-3 py-2 rounded-lg">
                                 <div class="flex items-center">
                                     <i class="fas fa-user-check text-blue-600 mr-2"></i>
@@ -387,7 +486,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium {{ $office->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-medium {{ $office->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
                         <i class="fas fa-circle mr-2 text-xs"></i>
                         {{ $office->is_active ? 'Actif' : 'Inactif' }}
                     </span>
@@ -399,17 +498,21 @@
                             <i class="fas fa-chart-bar"></i>
                         </a>
                         @endif
+                        @if($election->isResultsEntryEnabled())
                         <a href="{{ route('elections.create-office-results', [$election, $office]) }}" 
                            class="p-2 text-green-600 hover:bg-green-100 rounded-lg transition-colors duration-200"
                            title="Saisir les résultats">
                             <i class="fas fa-vote-yea"></i>
                         </a>
-                        @if(auth()->user()->isAdmin())
+                        @endif
+                        @if(auth()->user()->canEditVotingOffices($election))
                             <button onclick="editVotingOffice({{ $office->id }})" 
                                     class="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors duration-200"
                                     title="Modifier le bureau">
                                 <i class="fas fa-edit"></i>
                             </button>
+                        @endif
+                        @if(auth()->user()->canDeleteVotingOffices($election))
                             <button onclick="deleteVotingOffice({{ $office->id }})" 
                                     class="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors duration-200"
                                     title="Supprimer le bureau">
@@ -423,9 +526,24 @@
         @endforeach
     </div>
     
-    <!-- Pagination -->
-    <div class="px-6 py-4 border-t border-gray-200">
-        {{ $votingOffices->links() }}
+    <!-- Pagination Responsive -->
+    <div class="px-4 sm:px-6 py-4 border-t border-gray-200 bg-white">
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-4">
+            <!-- Info de pagination -->
+            <div class="text-sm text-gray-700 order-2 sm:order-1 text-center sm:text-left">
+                Affichage de {{ $votingOffices->firstItem() ?? 0 }} à {{ $votingOffices->lastItem() ?? 0 }} 
+                sur {{ $votingOffices->total() }} résultats
+            </div>
+            
+            <!-- Pagination avec overflow -->
+            <div class="order-1 sm:order-2 w-full sm:w-auto">
+                <div class="overflow-x-auto">
+                    <div class="min-w-max">
+                        {{ $votingOffices->links('pagination::tailwind') }}
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     @else
     <div class="p-12 text-center">
@@ -434,16 +552,22 @@
         </div>
         <h3 class="text-lg font-medium text-gray-900 mb-2">Aucun bureau de vote</h3>
         <p class="text-gray-500 mb-6">Commencez par créer votre premier bureau de vote pour cette élection.</p>
-        @if(request('voting_place_id'))
-            <a href="{{ route('elections.voting-offices.create', [$election, request('voting_place_id')]) }}" 
-               class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition-all duration-200">
-                <i class="fas fa-plus mr-2"></i>Créer le premier bureau
-            </a>
+        @if(auth()->user()->canCreateVotingOffices($election))
+            @if(request('voting_place_id'))
+                <a href="{{ route('elections.voting-offices.create', [$election, request('voting_place_id')]) }}" 
+                   class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition-all duration-200">
+                    <i class="fas fa-plus mr-2"></i>Créer le premier bureau
+                </a>
+            @else
+                <button onclick="openVotingOfficeModal()" 
+                        class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition-all duration-200">
+                    <i class="fas fa-plus mr-2"></i>Créer le premier bureau
+                </button>
+            @endif
         @else
-            <button onclick="openVotingOfficeModal()" 
-                    class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition-all duration-200">
-                <i class="fas fa-plus mr-2"></i>Créer le premier bureau
-            </button>
+            <div class="px-6 py-3 bg-gray-100 text-gray-500 rounded-xl font-medium">
+                <i class="fas fa-lock mr-2"></i>Permissions insuffisantes
+            </div>
         @endif
     </div>
     @endif
@@ -489,11 +613,11 @@
                 </div>
 
                 <!-- Form -->
-                <form @submit.prevent="submitForm()" class="p-6">
+                <form @submit.prevent="submitForm()" class="p-4 sm:p-6">
                     <div class="space-y-6">
                         <!-- Lieu de vote -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                                 <i class="fas fa-map-marker-alt text-green-600 mr-2"></i>Lieu de vote *
                             </label>
                             <select x-model="form.voting_place_id"
@@ -509,7 +633,7 @@
 
                         <!-- Nom du bureau -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                                 <i class="fas fa-vote-yea text-blue-600 mr-2"></i>Nom du bureau *
                             </label>
                             <input type="text" 
@@ -522,7 +646,7 @@
 
                         <!-- Code du bureau -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                                 <i class="fas fa-hashtag text-purple-600 mr-2"></i>Code du bureau
                             </label>
                             <input type="text" 
@@ -532,9 +656,9 @@
                         </div>
 
                         <!-- Capacité et électeurs inscrits -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-3 sm:gap-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                                     <i class="fas fa-users text-blue-600 mr-2"></i>Capacité maximale
                                 </label>
                                 <input type="number" 
@@ -545,7 +669,7 @@
                                 <div x-show="errors.max_voters" class="mt-1 text-sm text-red-600" x-text="errors.max_voters"></div>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                                     <i class="fas fa-user-check text-green-600 mr-2"></i>Électeurs inscrits
                                 </label>
                                 <input type="number" 
@@ -559,7 +683,7 @@
 
                         <!-- Description -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                                 <i class="fas fa-align-left text-gray-600 mr-2"></i>Description
                             </label>
                             <textarea x-model="form.description"

@@ -6,9 +6,17 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Election CI - Plateforme de Gestion des Élections')</title>
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
+    @if(app()->environment('local') && file_exists(public_path('build/.vite/manifest.json')))
+        <!-- Développement local avec assets compilés -->
+        @include('layouts.production-assets')
+    @elseif(app()->environment('local'))
+        <!-- Développement local avec Vite -->
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @else
+        <!-- Production avec assets compilés -->
+        @include('layouts.production-assets')
+    @endif
+
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     
@@ -20,6 +28,8 @@
     
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- CSS pour corrections tablette -->
     
     <style>
         body {
@@ -171,6 +181,8 @@
     </div>
     @endif
 
+    <!-- JavaScript pour détection tablette -->
+    
     <!-- JavaScript -->
     <script>
         // Gestion de la sidebar
@@ -182,13 +194,35 @@
 
             // Toggle sidebar sur mobile
             function toggleSidebar() {
+                console.log('toggleSidebar appelée');
+                console.log('Sidebar existe:', !!sidebar);
+                console.log('Overlay existe:', !!sidebarOverlay);
+                
                 if (sidebar) {
-                    sidebar.classList.toggle('-translate-x-full');
+                    const isHidden = sidebar.classList.contains('-translate-x-full');
+                    console.log('Sidebar cachée:', isHidden);
+                    
+                    if (isHidden) {
+                        // Ouvrir la sidebar
+                        sidebar.classList.remove('-translate-x-full');
+                        sidebar.classList.add('translate-x-0');
+                        console.log('Ouverture de la sidebar');
+                    } else {
+                        // Fermer la sidebar
+                        sidebar.classList.add('-translate-x-full');
+                        sidebar.classList.remove('translate-x-0');
+                        console.log('Fermeture de la sidebar');
+                    }
                 }
+                
                 if (sidebarOverlay) {
                     sidebarOverlay.classList.toggle('hidden');
+                    console.log('Toggle overlay');
                 }
             }
+            
+            // Rendre la fonction globale
+            window.toggleSidebar = toggleSidebar;
 
             // Événements
             if (mobileMenuButton) {
@@ -265,6 +299,7 @@
             // Exposer les fonctions globalement
             window.openUserModal = openModal;
             window.closeUserModal = closeModal;
+            
         });
 
         // Animation pour fermer les notifications
@@ -405,7 +440,7 @@
         }
     </style>
 </head>
-<body class="h-full bg-gray-50" x-data="{ mobileMenuOpen: false }">
+<body class="h-full bg-gray-50">
     <div class="min-h-full">
         <!-- Top Navigation -->
         <nav class="bg-white shadow-lg border-b border-gray-200">
@@ -486,7 +521,7 @@
                         </div>
 
                         <!-- Mobile menu button -->
-                        <button @click="mobileMenuOpen = !mobileMenuOpen" 
+                        <button id="mobileMenuButton" onclick="toggleSidebar()" 
                                 class="md:hidden p-2 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 rounded-lg">
                             <i class="fas fa-bars text-lg"></i>
                         </button>
@@ -494,34 +529,6 @@
                 </div>
             </div>
 
-            <!-- Mobile Navigation -->
-            <div x-show="mobileMenuOpen" 
-                 x-transition:enter="transition ease-out duration-100"
-                 x-transition:enter-start="transform opacity-0 scale-95"
-                 x-transition:enter-end="transform opacity-100 scale-100"
-                 x-transition:leave="transition ease-in duration-75"
-                 x-transition:leave-start="transform opacity-100 scale-100"
-                 x-transition:leave-end="transform opacity-0 scale-95"
-                 class="md:hidden border-t border-gray-200 bg-white">
-                <div class="px-2 pt-2 pb-3 space-y-1">
-                    <a href="{{ route('dashboard') }}" 
-                       class="flex items-center px-3 py-2 rounded-lg text-base font-medium {{ request()->routeIs('dashboard') ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100' }}">
-                        <i class="fas fa-tachometer-alt mr-3"></i>Dashboard
-                    </a>
-                    <a href="{{ route('elections.index') }}" 
-                       class="flex items-center px-3 py-2 rounded-lg text-base font-medium {{ request()->routeIs('elections.*') ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100' }}">
-                        <i class="fas fa-vote-yea mr-3"></i>Élections
-                    </a>
-                    <a href="{{ route('hierarchy.index') }}" 
-                       class="flex items-center px-3 py-2 rounded-lg text-base font-medium {{ request()->routeIs('hierarchy.*') ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100' }}">
-                        <i class="fas fa-sitemap mr-3"></i>Hiérarchie
-                    </a>
-                    <a href="{{ route('voting-results.index') }}" 
-                       class="flex items-center px-3 py-2 rounded-lg text-base font-medium {{ request()->routeIs('voting-results.*') ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100' }}">
-                        <i class="fas fa-chart-bar mr-3"></i>Résultats
-                    </a>
-                </div>
-            </div>
         </nav>
 
         <!-- Main content -->

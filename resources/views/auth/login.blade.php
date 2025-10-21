@@ -209,6 +209,18 @@
         <div class="form-container">
             <h3 class="form-title">Connexion</h3>
             
+            @if (session('warning'))
+                <div class="error-alert" style="background: #fef3c7; border-color: #fcd34d; color: #92400e;">
+                    <i class="fas fa-exclamation-triangle"></i> {{ session('warning') }}
+                </div>
+            @endif
+
+            @if (request('session_expired'))
+                <div class="error-alert" style="background: #fef3c7; border-color: #fcd34d; color: #92400e;">
+                    <i class="fas fa-clock"></i> Votre session a expiré. Veuillez vous reconnecter pour continuer.
+                </div>
+            @endif
+            
             @if ($errors->any())
                 <div class="error-alert">
                     <ul>

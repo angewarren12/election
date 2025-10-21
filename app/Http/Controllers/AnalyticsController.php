@@ -11,603 +11,266 @@ use App\Models\VotingPlace;
 use App\Models\Region;
 use App\Models\Department;
 use App\Models\Commune;
+use App\Services\ResultsAggregator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class AnalyticsController extends Controller
 {
-    /**
-     * Page de sélection d'élection
-     */
-    public function selectElection()
+    protected $resultsAggregator;
+
+    public function __construct(ResultsAggregator $resultsAggregator)
     {
-        $elections = Election::with(['electionType', 'candidates', 'votingPlaces'])
-            ->orderBy('created_at', 'desc')
-            ->get();
-            
-        return view('analytics.select-election', compact('elections'));
+        $this->resultsAggregator = $resultsAggregator;
     }
 
     /**
-     * Tableau de bord principal avec KPIs pour une élection spécifique
+     * Tableau de bord analytics principal
      */
     public function dashboard(Election $election)
     {
-        // Charger les relations nécessaires
-        $election->load(['electionType', 'candidates', 'votingPlaces.votingOffices.votingResults']);
-
-        // KPIs pour cette élection spécifique
-        $kpis = $this->getElectionKPIs($election->id);
+        $user = auth()->user();
         
-        // Statistiques détaillées de l'élection
-        $electionStats = $this->getDetailedElectionStats($election->id);
+        // Charger l'élection avec ses relations
+        $election->load(['electionType', 'candidates']);
         
-        // Tendances temporelles pour cette élection
-        $trends = $this->getElectionTemporalTrends($election->id);
-        
-        // Top régions par participation pour cette élection
-        $topRegions = $this->getTopRegionsByParticipation($election->id);
-        
-        // Répartition des votes par candidat
-        $candidateResults = $this->getCandidateResults($election->id);
-        
-        // Statistiques par lieu de vote
-        $votingPlacesStats = $this->getVotingPlacesStats($election->id);
-        
-        // Statistiques par bureau de vote
-        $votingOfficesStats = $this->getVotingOfficesStats($election->id);
-        
-        // Données pour les filtres
-        $regions = Region::with('departments.communes')->get();
-
-        return view('analytics.dashboard', compact(
-            'election',
-            'kpis',
-            'electionStats',
-            'trends',
-            'topRegions',
-            'candidateResults',
-            'votingPlacesStats',
-            'votingOfficesStats',
-            'regions'
-        ));
-    }
-
-    /**
-     * Rapports par région pour une élection spécifique
-     */
-    public function regionalReports(Election $election, Request $request)
-    {
-        $regionId = $request->get('region_id');
-        
-        $regions = Region::with('departments.communes')->get();
-        
-        $selectedRegion = null;
-        $regionalData = null;
-        
-        if ($regionId) {
-            $selectedRegion = Region::with(['departments.communes.votingPlaces.votingOffices.votingResults'])
-                ->find($regionId);
-            $regionalData = $this->getRegionalAnalytics($regionId, $election->id);
-        } else {
-            $regionalData = $this->getRegionalData($election->id);
-        }
-
-        return view('analytics.regional', compact(
-            'election',
-            'regions',
-            'selectedRegion',
-            'regionalData'
-        ));
-    }
-
-    /**
-     * Comparaison d'élections
-     */
-    public function electionComparison(Election $election, Request $request)
-    {
-        $electionIds = $request->get('election_ids', []);
-        $elections = Election::with(['electionType', 'candidates', 'votingPlaces.votingOffices'])
-            ->orderBy('created_at', 'desc')
+        // Récupérer toutes les élections pour le sélecteur
+        $elections = Election::with('electionType')
+            ->orderBy('start_date', 'desc')
             ->get();
 
-        $comparisonData = null;
-        
-        if (count($electionIds) > 1) {
-            $comparisonData = $this->getElectionComparisonData($electionIds);
-        }
-
-        return view('analytics.comparison', compact('election', 'elections', 'comparisonData'));
+        return view('analytics.dashboard', compact('election', 'elections'));
     }
 
     /**
-     * Prédictions et tendances
+     * API: Récupérer les données du dashboard pour une élection
      */
-    public function predictions(Election $election)
+    public function getDashboardData(Election $election, Request $request)
     {
-        $historicalData = $this->getHistoricalData($election->id);
-        $predictions = $this->generatePredictions($historicalData);
-        $trends = $this->analyzeTrends($historicalData);
+        $user = auth()->user();
         
-        return view('analytics.predictions', compact('election', 'predictions', 'trends'));
-    }
-
-    /**
-     * API pour les données en temps réel
-     */
-    public function realtimeData(Election $election, Request $request)
-    {
-        $type = $request->get('type', 'general');
+        // Utiliser le cache pour optimiser (5 minutes)
+        $cacheKey = "analytics_dashboard_{$election->id}_" . ($user->isAdmin() ? 'admin' : "user_{$user->id}");
         
-        switch ($type) {
-            case 'participation':
-                return response()->json($this->getRealtimeParticipation($election->id));
-            case 'results':
-                return response()->json($this->getRealtimeResults($election->id));
-            case 'regional':
-                return response()->json($this->getRealtimeRegional($election->id));
-            default:
-                return response()->json($this->getRealtimeGeneral($election->id));
-        }
-    }
-
-    /**
-     * Export des rapports
-     */
-    public function exportReport(Election $election, Request $request)
-    {
-        $type = $request->get('type');
-        $format = $request->get('format', 'pdf');
-        
-        switch ($type) {
-            case 'dashboard':
-                return $this->exportDashboardReport($election->id, $format);
-            case 'regional':
-                return $this->exportRegionalReport($election->id, $format);
-            case 'comparison':
-                return $this->exportComparisonReport($election->id, $format);
-            case 'predictions':
-                return $this->exportPredictionsReport($format);
-            default:
-                return $this->exportGeneralReport($election->id, $format);
-        }
-    }
-
-    // ===== MÉTHODES SPÉCIFIQUES À UNE ÉLECTION =====
-
-    /**
-     * KPIs pour une élection spécifique
-     */
-    private function getElectionKPIs($electionId)
-    {
-        $election = Election::find($electionId);
-        
-        $totalCandidates = $election->candidates()->count();
-        $totalVotingPlaces = $election->votingPlaces()->count();
-        $totalVotingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($electionId) {
-            $query->where('election_id', $electionId);
-        })->count();
-        
-        // Participation totale
-        $totalVotes = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($electionId) {
-            $query->where('election_id', $electionId);
-        })->sum('total_voters');
-        
-        $totalRegistered = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($electionId) {
-            $query->where('election_id', $electionId);
-        })->sum('total_registered_voters');
-        
-        // Votes valides (somme des votes reçus par tous les candidats)
-        $totalValidVotes = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($electionId) {
-            $query->where('election_id', $electionId);
-        })->sum('votes_received');
-        
-        $participationRate = $totalRegistered > 0 ? round(($totalVotes / $totalRegistered) * 100, 2) : 0;
+        $data = Cache::remember($cacheKey, 300, function() use ($election, $user) {
+            // 1. KPIs globaux depuis ResultsAggregator
+            $globalTotals = $this->resultsAggregator->getElectionTotals($election->id);
+            
+            // 2. Résultats par candidat (depuis ResultsAggregator.candidate_totals)
+            $candidateResults = $this->formatCandidateResults($election, $globalTotals['candidate_totals']);
+            
+            // 3. Participation par région
+            $regionalParticipation = $this->getRegionalParticipation($election);
+            
+            // 4. Top/Flop régions
+            $topRegions = $this->getTopRegions($regionalParticipation);
+            
+            // 5. Tendances temporelles
+            $trends = $this->getTemporalTrends($election);
+            
+            // 6. Statistiques additionnelles
+            $additionalStats = $this->getAdditionalStats($election);
         
         return [
-            'total_candidates' => $totalCandidates,
-            'total_voting_places' => $totalVotingPlaces,
-            'total_voting_offices' => $totalVotingOffices,
-            'total_votes' => $totalVotes,
-            'total_valid_votes' => $totalValidVotes,
-            'total_registered' => $totalRegistered,
-            'participation_rate' => $participationRate
-        ];
-    }
-
-    /**
-     * Statistiques détaillées pour une élection
-     */
-    private function getDetailedElectionStats($electionId)
-    {
-        $election = Election::with(['electionType', 'candidates'])->find($electionId);
-        
-        // Résultats par candidat
-        $candidateResults = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($electionId) {
-            $query->where('election_id', $electionId);
-        })
-        ->selectRaw('candidate_id, SUM(votes_received) as total_votes')
-        ->groupBy('candidate_id')
-        ->with('candidate')
-        ->orderByDesc('total_votes')
-        ->get();
-        
-        // Participation par région
-        $participationByRegion = $this->getParticipationByRegion($electionId);
-        
-        return [
-            'election' => $election,
+                'global_totals' => $globalTotals,
             'candidate_results' => $candidateResults,
-            'participation_by_region' => $participationByRegion
-        ];
-    }
-
-    /**
-     * Tendances temporelles pour une élection
-     */
-    private function getElectionTemporalTrends($electionId)
-    {
-        // Participation par heure (si on a des données temporelles)
-        $participationByHour = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($electionId) {
-            $query->where('election_id', $electionId);
-        })
-        ->selectRaw('HOUR(created_at) as hour, AVG(total_voters) as avg_votes')
-        ->groupBy('hour')
-        ->orderBy('hour')
-        ->get();
-        
-        return [
-            'participation_by_hour' => $participationByHour
-        ];
-    }
-
-    /**
-     * Top régions par participation pour une élection
-     */
-    private function getTopRegionsByParticipation($electionId)
-    {
-        $regions = Region::with(['departments.communes.votingPlaces.votingOffices.votingResults'])
-            ->get();
-        
-        $regionStats = [];
-        
-        foreach ($regions as $region) {
-            $totalVotes = 0;
-            $totalRegistered = 0;
-            
-            foreach ($region->departments as $department) {
-                foreach ($department->communes as $commune) {
-                    foreach ($commune->votingPlaces as $votingPlace) {
-                        if ($votingPlace->election_id == $electionId) {
-                            foreach ($votingPlace->votingOffices as $votingOffice) {
-                                foreach ($votingOffice->votingResults as $result) {
-                                    $totalVotes += $result->total_voters;
-                                    $totalRegistered += $result->total_registered_voters;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            
-            if ($totalRegistered > 0) {
-                $regionStats[] = [
-                    'region' => $region,
-                    'total_votes' => $totalVotes,
-                    'total_registered' => $totalRegistered,
-                    'participation_rate' => round(($totalVotes / $totalRegistered) * 100, 2)
-                ];
-            }
-        }
-        
-        // Trier par taux de participation
-        usort($regionStats, function($a, $b) {
-            return $b['participation_rate'] <=> $a['participation_rate'];
+                'regional_participation' => $regionalParticipation,
+                'top_regions' => $topRegions,
+                'trends' => $trends,
+                'additional_stats' => $additionalStats,
+                'last_update' => now()->toIso8601String(),
+            ];
         });
         
-        return array_slice($regionStats, 0, 5); // Top 5
+        return response()->json($data);
     }
 
     /**
-     * Résultats par candidat pour une élection
+     * Formater les résultats des candidats depuis ResultsAggregator
      */
-    private function getCandidateResults($electionId)
+    private function formatCandidateResults(Election $election, array $candidateTotals)
     {
-        return VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($electionId) {
-            $query->where('election_id', $electionId);
-        })
-        ->selectRaw('candidate_id, SUM(votes_received) as total_votes')
-        ->groupBy('candidate_id')
-        ->with('candidate')
-        ->orderByDesc('total_votes')
-        ->get();
-    }
-
-    /**
-     * Total des votes exprimés pour une élection (pour vérification)
-     */
-    private function getTotalVotesExpressed($electionId)
-    {
-        return VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($electionId) {
-            $query->where('election_id', $electionId);
-        })->sum('total_voters');
-    }
-
-    /**
-     * Participation par région pour une élection
-     */
-    private function getParticipationByRegion($electionId)
-    {
-        $regions = Region::with(['departments.communes.votingPlaces.votingOffices.votingResults'])
-            ->get();
-        
-        $data = [];
-        
-        foreach ($regions as $region) {
-            $totalVotes = 0;
-            $totalRegistered = 0;
-            
-            foreach ($region->departments as $department) {
-                foreach ($department->communes as $commune) {
-                    foreach ($commune->votingPlaces as $votingPlace) {
-                        if ($votingPlace->election_id == $electionId) {
-                            foreach ($votingPlace->votingOffices as $votingOffice) {
-                                foreach ($votingOffice->votingResults as $result) {
-                                    $totalVotes += $result->total_voters;
-                                    $totalRegistered += $result->total_registered_voters;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            
-            if ($totalRegistered > 0) {
-                $data[] = [
-                    'name' => $region->name,
-                    'total_votes' => $totalVotes,
-                    'total_registered' => $totalRegistered,
-                    'participation_rate' => round(($totalVotes / $totalRegistered) * 100, 2)
-                ];
-            }
-        }
-        
-        return $data;
-    }
-
-    // ===== MÉTHODES GÉNÉRIQUES (PLACEHOLDERS) =====
-
-    private function getRegionalData($electionId)
-    {
-        return [
-            'total_regions' => Region::count(),
-            'total_departments' => Department::count(),
-            'total_communes' => Commune::count(),
-            'total_votes' => 0,
-            'total_registered' => 0,
-            'participation_rate' => 0
-        ];
-    }
-
-    private function getRegionalAnalytics($regionId, $electionId)
-    {
-        return [
-            'region_id' => $regionId,
-            'election_id' => $electionId,
-            'total_votes' => 0,
-            'total_registered' => 0,
-            'participation_rate' => 0
-        ];
-    }
-
-    private function getElectionComparisonData($electionIds)
-    {
-        return [
-            'elections' => Election::whereIn('id', $electionIds)->get(),
-            'comparison_data' => []
-        ];
-    }
-
-    private function getHistoricalData($electionId)
-    {
-        return [
-            'election_id' => $electionId,
-            'historical_trends' => []
-        ];
-    }
-
-    private function generatePredictions($historicalData)
-    {
-        return [
-            'predictions' => [],
-            'confidence_level' => 0
-        ];
-    }
-
-    private function analyzeTrends($historicalData)
-    {
-        return [
-            'trends' => [],
-            'analysis' => []
-        ];
-    }
-
-    private function getRealtimeParticipation($electionId)
-    {
-        $election = Election::find($electionId);
-        if (!$election) return null;
-        
-        $totalVotes = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($election) {
-            $query->where('election_id', $election->id);
-        })->sum('total_voters');
-        
-        $totalRegistered = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($election) {
-            $query->where('election_id', $election->id);
-        })->sum('total_registered_voters');
-        
-        $participationRate = $totalRegistered > 0 ? round(($totalVotes / $totalRegistered) * 100, 2) : 0;
-        
-        return [
-            'election_id' => $electionId,
-            'total_votes' => $totalVotes,
-            'total_registered' => $totalRegistered,
-            'participation_rate' => $participationRate,
-            'timestamp' => now()
-        ];
-    }
-
-    private function getRealtimeResults($electionId)
-    {
-        $election = Election::with('candidates')->find($electionId);
-        if (!$election) return null;
-        
         $results = [];
         
-        foreach ($election->candidates as $candidate) {
-            $votes = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($election) {
-                $query->where('election_id', $election->id);
-            })->where('candidate_id', $candidate->id)->sum('votes_received');
+        foreach ($candidateTotals as $candidateData) {
+            $candidate = $candidateData['candidate'];
             
             $results[] = [
-                'candidate_id' => $candidate->id,
-                'candidate_name' => $candidate->first_name . ' ' . $candidate->last_name,
-                'votes' => $votes
+                'id' => $candidate->id,
+                'name' => $candidate->first_name . ' ' . $candidate->last_name,
+                'nickname' => $candidate->nickname,
+                'political_party' => $candidate->political_party,
+                'photo' => $candidate->photo ? asset('storage/candidates/' . $candidate->photo) : null,
+                'votes' => $candidateData['total_votes'],
+                'percentage' => $candidateData['percentage'],
+                'color' => $this->getCandidateColor($candidate->id),
             ];
         }
         
-        return [
-            'election_id' => $electionId,
-            'results' => $results,
-            'timestamp' => now()
-        ];
+        return $results;
     }
 
-    private function getRealtimeRegional($electionId)
+    /**
+     * Participation par région
+     */
+    private function getRegionalParticipation(Election $election)
     {
-        $regions = Region::with(['departments.communes.votingPlaces.votingOffices.votingResults'])
-            ->get();
+        $regions = Region::with(['departments.communes.votingPlaces' => function($query) use ($election) {
+            $query->where('election_id', $election->id)
+                ->with('votingOffices.votingResults');
+        }])->get();
         
         $regionalData = [];
         
         foreach ($regions as $region) {
-            $totalVotes = 0;
             $totalRegistered = 0;
+            $totalVoters = 0;
+            $totalValid = 0;
             
             foreach ($region->departments as $department) {
                 foreach ($department->communes as $commune) {
                     foreach ($commune->votingPlaces as $votingPlace) {
-                        if ($votingPlace->election_id == $electionId) {
-                            foreach ($votingPlace->votingOffices as $votingOffice) {
-                                foreach ($votingOffice->votingResults as $result) {
-                                    $totalVotes += $result->total_voters;
-                                    $totalRegistered += $result->total_registered_voters;
-                                }
+                        foreach ($votingPlace->votingOffices as $office) {
+                            // Utiliser les derniers résultats de chaque bureau
+                            $latestResult = $office->votingResults()
+                                ->orderBy('created_at', 'desc')
+                                ->first();
+                            
+                            if ($latestResult) {
+                                $totalRegistered += $latestResult->total_registered_voters ?? 0;
+                                $totalVoters += $latestResult->total_voters ?? 0;
+                                $totalValid += $latestResult->total_valid_votes ?? 0;
                             }
                         }
                     }
                 }
             }
             
-            if ($totalRegistered > 0) {
-                $regionalData[] = [
-                    'region_id' => $region->id,
-                    'region_name' => $region->name,
-                    'total_votes' => $totalVotes,
+            $participationRate = $totalRegistered > 0 
+                ? round(($totalVoters / $totalRegistered) * 100, 2) 
+                : 0;
+            
+            $regionalData[] = [
+                'id' => $region->id,
+                    'name' => $region->name,
                     'total_registered' => $totalRegistered,
-                    'participation_rate' => round(($totalVotes / $totalRegistered) * 100, 2)
-                ];
-            }
+                'total_voters' => $totalVoters,
+                'total_valid' => $totalValid,
+                'participation_rate' => $participationRate,
+            ];
         }
         
-        return [
-            'election_id' => $electionId,
-            'regional_data' => $regionalData,
-            'timestamp' => now()
-        ];
-    }
-
-    private function getRealtimeGeneral($electionId)
-    {
-        return [
-            'election_id' => $electionId,
-            'status' => 'active',
-            'timestamp' => now()
-        ];
-    }
-
-    private function exportDashboardReport($electionId, $format)
-    {
-        // Implémentation de l'export
-        // TODO: Implémenter l'export PDF/Excel
-        return response()->json(['message' => 'Export dashboard en cours de développement']);
-    }
-
-    private function exportRegionalReport($electionId, $format)
-    {
-        // Implémentation de l'export
-        // TODO: Implémenter l'export PDF/Excel
-        return response()->json(['message' => 'Export régional en cours de développement']);
-    }
-
-    private function exportComparisonReport($electionId, $format)
-    {
-        // Implémentation de l'export
-        // TODO: Implémenter l'export PDF/Excel
-        return response()->json(['message' => 'Export comparaison en cours de développement']);
-    }
-
-    private function exportPredictionsReport($format)
-    {
-        // Implémentation de l'export
-        // TODO: Implémenter l'export PDF/Excel
-        return response()->json(['message' => 'Export prédictions en cours de développement']);
-    }
-
-    private function exportGeneralReport($electionId, $format)
-    {
-        // Implémentation de l'export
-        // TODO: Implémenter l'export PDF/Excel
-        return response()->json(['message' => 'Export général en cours de développement']);
+        return $regionalData;
     }
 
     /**
-     * Obtenir les statistiques par lieu de vote pour une élection
+     * Top 5 et Flop 5 régions par participation
      */
-    private function getVotingPlacesStats($electionId)
+    private function getTopRegions($regionalParticipation)
     {
-        return VotingPlace::where('election_id', $electionId)
-            ->with([
-                'commune',
-                'votingOffices' => function($query) {
-                    $query->with('votingResults');
-                }
-            ])
-            ->orderBy('name')
-            ->get();
+        // Trier par taux de participation
+        $sorted = collect($regionalParticipation)->sortByDesc('participation_rate');
+        
+        return [
+            'top5' => $sorted->take(5)->values()->all(),
+            'flop5' => $sorted->reverse()->take(5)->values()->all(),
+        ];
     }
 
     /**
-     * Obtenir les statistiques par bureau de vote pour une élection
+     * Tendances temporelles (participation au fil du temps)
      */
-    private function getVotingOfficesStats($electionId)
+    private function getTemporalTrends(Election $election)
     {
-        return VotingOffice::whereHas('votingPlace', function($query) use ($electionId) {
-                $query->where('election_id', $electionId);
-            })
-            ->with([
-                'votingPlace.commune',
-                'votingResults'
-            ])
-            ->orderBy('name')
-            ->get();
+        // Récupérer les résultats groupés par heure de création
+        $hourlyData = VotingResult::whereHas('votingOffice.votingPlace', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })
+        ->select(
+            DB::raw('DATE_FORMAT(created_at, "%Y-%m-%d %H:00:00") as hour'),
+            DB::raw('SUM(total_voters) as voters'),
+            DB::raw('SUM(total_registered_voters) as registered'),
+            DB::raw('COUNT(DISTINCT voting_office_id) as offices_count')
+        )
+        ->groupBy('hour')
+        ->orderBy('hour')
+        ->get();
+        
+        $trends = [];
+        $cumulativeVoters = 0;
+        $cumulativeRegistered = 0;
+        
+        foreach ($hourlyData as $data) {
+            $cumulativeVoters += $data->voters;
+            $cumulativeRegistered += $data->registered;
+            
+            $participationRate = $cumulativeRegistered > 0 
+                ? round(($cumulativeVoters / $cumulativeRegistered) * 100, 2) 
+                : 0;
+            
+            $trends[] = [
+                'timestamp' => $data->hour,
+                'cumulative_voters' => $cumulativeVoters,
+                'cumulative_registered' => $cumulativeRegistered,
+                'participation_rate' => $participationRate,
+                'offices_reporting' => $data->offices_count,
+            ];
+        }
+        
+        return $trends;
+    }
+
+    /**
+     * Statistiques additionnelles
+     */
+    private function getAdditionalStats(Election $election)
+    {
+        $totalVotingPlaces = VotingPlace::where('election_id', $election->id)->count();
+        $totalVotingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })->count();
+        
+        // Bureaux avec résultats
+        $officesWithResults = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
+            $query->where('election_id', $election->id);
+        })
+        ->whereHas('votingResults')
+        ->distinct()
+        ->count();
+        
+        $reportingRate = $totalVotingOffices > 0 
+            ? round(($officesWithResults / $totalVotingOffices) * 100, 2) 
+            : 0;
+        
+        return [
+            'total_voting_places' => $totalVotingPlaces,
+            'total_voting_offices' => $totalVotingOffices,
+            'offices_with_results' => $officesWithResults,
+            'reporting_rate' => $reportingRate,
+            'total_candidates' => $election->candidates()->count(),
+            'total_regions' => Region::count(),
+        ];
+    }
+
+    /**
+     * Couleur pour un candidat (pour les graphiques)
+     */
+    private function getCandidateColor($candidateId)
+    {
+        $colors = [
+            '#6366f1', // Indigo
+            '#ec4899', // Pink
+            '#8b5cf6', // Purple
+            '#14b8a6', // Teal
+            '#f59e0b', // Amber
+            '#ef4444', // Red
+            '#10b981', // Green
+            '#3b82f6', // Blue
+            '#f97316', // Orange
+            '#06b6d4', // Cyan
+        ];
+        
+        return $colors[($candidateId - 1) % count($colors)];
     }
 }
-
-
-
-
-
-
-
-
-

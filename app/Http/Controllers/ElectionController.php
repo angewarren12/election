@@ -193,6 +193,16 @@ class ElectionController extends Controller
                     })->count();
                     break;
                     
+                case 'sous_prefecture_supervisor':
+                    $assignedSousPrefectures = $user->getAssignedSousPrefectures($election->id);
+                    $totalVotingPlaces = VotingPlace::where('election_id', $election->id)
+                        ->whereIn('sous_prefecture_id', $assignedSousPrefectures->pluck('id'))->count();
+                    $totalVotingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($election, $assignedSousPrefectures) {
+                        $query->where('election_id', $election->id)
+                            ->whereIn('sous_prefecture_id', $assignedSousPrefectures->pluck('id'));
+                    })->count();
+                    break;
+                    
                 case 'voting_place_supervisor':
                     $assignedVotingPlaces = $user->getAssignedVotingPlaces($election->id);
                     $totalVotingPlaces = $assignedVotingPlaces->count();
@@ -295,9 +305,7 @@ class ElectionController extends Controller
         
         // Filtre par sous-préfecture
         if ($request->has('sous_prefecture_id') && $request->sous_prefecture_id) {
-            $query->whereHas('commune', function($q) use ($request) {
-                $q->where('sous_prefecture_id', $request->sous_prefecture_id);
-            });
+            $query->where('sous_prefecture_id', $request->sous_prefecture_id);
         }
         
         $votingPlaces = $query->orderBy('created_at', 'desc')->paginate(10)->appends($request->except('page'));
@@ -418,6 +426,25 @@ class ElectionController extends Controller
     {
         $candidates = $election->candidates()->with(['election.electionType', 'votingOffice'])->paginate(10);
         return view('elections.candidates', compact('election', 'candidates'));
+    }
+
+    /**
+     * API pour récupérer les candidats en JSON
+     */
+    public function candidatesApi(Election $election)
+    {
+        $candidates = $election->candidates()
+            ->select('id', 'first_name', 'last_name', 'nickname', 'political_party', 'photo')
+            ->get()
+            ->map(function($candidate) {
+                return [
+                    'id' => $candidate->id,
+                    'name' => trim($candidate->first_name . ' ' . $candidate->last_name . ($candidate->nickname ? ' "' . $candidate->nickname . '"' : '')),
+                    'party' => $candidate->political_party,
+                    'photo' => $candidate->photo
+                ];
+            });
+        return response()->json($candidates);
     }
 
     /**
@@ -637,7 +664,7 @@ class ElectionController extends Controller
     /**
      * Créer un bureau de vote
      */
-    public function storeVotingOffice(Request $request)
+    public function storeVotingOffice(Request $request, Election $election)
     {
         try {
             $request->validate([
@@ -652,6 +679,7 @@ class ElectionController extends Controller
 
             $data = $request->all();
             $data['is_active'] = $request->boolean('is_active', true);
+            $data['election_id'] = $election->id;
 
             $votingOffice = VotingOffice::create($data);
 
@@ -668,12 +696,12 @@ class ElectionController extends Controller
             if ($request->voting_place_id) {
                 // Redirection vers la liste filtrée par lieu de vote
                 return redirect()->route('elections.voting-offices', [
-                    'election' => $votingOffice->votingPlace->election_id,
+                    'election' => $election->id,
                     'voting_place_id' => $votingOffice->voting_place_id
                 ])->with('success', 'Bureau de vote créé avec succès !');
             } else {
                 // Redirection vers la liste générale des bureaux de vote
-                return redirect()->route('elections.voting-offices', $votingOffice->votingPlace->election_id)
+                return redirect()->route('elections.voting-offices', $election->id)
                     ->with('success', 'Bureau de vote créé avec succès !');
             }
 
@@ -812,8 +840,8 @@ class ElectionController extends Controller
             // Gérer le téléchargement de la photo
             if ($request->hasFile('photo')) {
                 $photo = $request->file('photo');
-                $photoName = time() . '_' . $photo->getClientOriginalName();
-                $photo->storeAs('public/candidates', $photoName);
+                $photoName = time() . '_' . preg_replace('/\s+/', '_', $photo->getClientOriginalName());
+                \Storage::disk('public')->putFileAs('candidates', $photo, $photoName);
                 $data['photo'] = $photoName;
             }
 
@@ -893,13 +921,13 @@ class ElectionController extends Controller
             // Gérer le téléchargement de la photo
             if ($request->hasFile('photo')) {
                 // Supprimer l'ancienne photo si elle existe
-                if ($candidate->photo && \Storage::exists('public/candidates/' . $candidate->photo)) {
-                    \Storage::delete('public/candidates/' . $candidate->photo);
+                if ($candidate->photo && \Storage::disk('public')->exists('candidates/' . $candidate->photo)) {
+                    \Storage::disk('public')->delete('candidates/' . $candidate->photo);
                 }
-                
+
                 $photo = $request->file('photo');
-                $photoName = time() . '_' . $photo->getClientOriginalName();
-                $photo->storeAs('public/candidates', $photoName);
+                $photoName = time() . '_' . preg_replace('/\s+/', '_', $photo->getClientOriginalName());
+                \Storage::disk('public')->putFileAs('candidates', $photo, $photoName);
                 $data['photo'] = $photoName;
             }
 
@@ -945,6 +973,11 @@ class ElectionController extends Controller
     public function destroyCandidate(Candidate $candidate)
     {
         try {
+            // Supprimer le fichier photo si présent
+            if ($candidate->photo && \Storage::disk('public')->exists('candidates/' . $candidate->photo)) {
+                \Storage::disk('public')->delete('candidates/' . $candidate->photo);
+            }
+
             $candidate->delete();
 
             return response()->json([
@@ -983,6 +1016,10 @@ class ElectionController extends Controller
                 return $query->whereHas('commune', function($q) use ($departmentIds) {
                     $q->whereIn('department_id', $departmentIds);
                 });
+
+            case 'sous_prefecture_supervisor':
+                $sousPrefectureIds = $user->getAssignedSousPrefectures($electionId)->pluck('id');
+                return $query->whereIn('sous_prefecture_id', $sousPrefectureIds);
 
             case 'commune_supervisor':
                 $communeIds = $user->getAssignedCommunes($electionId)->pluck('id');

@@ -326,7 +326,6 @@
                 if (data.success) {
                     document.getElementById('totalToday').textContent = data.total_today;
                     document.getElementById('totalCurrentHour').textContent = data.total_current_hour;
-                    document.getElementById('totalOffices').textContent = data.total_offices;
                     document.getElementById('avgPerOffice').textContent = data.avg_per_office;
                 }
             })

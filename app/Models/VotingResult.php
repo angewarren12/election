@@ -18,6 +18,7 @@ class VotingResult extends Model
         'total_voters',
         'total_valid_votes',
         'total_invalid_votes',
+        'blank_votes',
         'pv_photo',
         'notes',
         'created_by'

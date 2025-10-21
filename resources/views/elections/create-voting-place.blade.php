@@ -9,18 +9,18 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div class="flex items-center justify-between">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center mr-4">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center mr-4">
                         <i class="fas fa-map-marker-alt text-2xl"></i>
                     </div>
                     <div>
-                        <h1 class="text-3xl font-bold">Créer un lieu de vote</h1>
+                        <h1 class="text-2xl sm:text-3xl font-bold">Créer un lieu de vote</h1>
                         <p class="text-red-100">{{ $election->name }}</p>
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-3">
+                <div class="flex flex-wrap gap-2 sm:gap-3">
                     <a href="{{ route('elections.voting-places', $election) }}" 
                        class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
-                        <i class="fas fa-arrow-left mr-2"></i>Retour aux lieux de vote
+                        <i class="fas fa-arrow-left mr-1 sm:mr-2"></i>Retour aux lieux de vote
                     </a>
                 </div>
             </div>
@@ -34,7 +34,7 @@
             <ol class="inline-flex items-center space-x-1 md:space-x-3">
                 <li class="inline-flex items-center">
                     <a href="{{ route('elections.index') }}" class="text-gray-700 hover:text-red-600">
-                        <i class="fas fa-home mr-2"></i>Élections
+                        <i class="fas fa-home mr-1 sm:mr-2"></i>Élections
                     </a>
                 </li>
                 <li>
@@ -65,23 +65,23 @@
         <!-- Formulaire -->
         <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200">
-                <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+                <h2 class="text-sm sm:text-xl font-semibold text-gray-900 flex items-center">
                     <i class="fas fa-map-marker-alt text-red-600 mr-3"></i>
                     Informations du lieu de vote
                 </h2>
             </div>
             
-            <form action="{{ route('elections.voting-places.store', $election) }}" method="POST" class="p-6">
+            <form action="{{ route('elections.voting-places.store', $election) }}" method="POST" class="p-3 sm:p-4 sm:p-6">
                 @csrf
                 
                 <!-- Champ caché pour l'élection -->
                 <input type="hidden" name="election_id" value="{{ $election->id }}">
                 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 sm:p-4 sm:p-6">
                     <!-- Nom du lieu de vote -->
                     <div class="md:col-span-2">
-                        <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-map-marker-alt text-red-600 mr-2"></i>Nom du lieu de vote *
+                        <label for="name" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-map-marker-alt text-red-600 mr-1 sm:mr-2"></i>Nom du lieu de vote *
                         </label>
                         <input type="text" 
                                id="name" 
@@ -97,8 +97,8 @@
 
                     <!-- Adresse -->
                     <div class="md:col-span-2">
-                        <label for="address" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-map-marker-alt text-red-600 mr-2"></i>Adresse *
+                        <label for="address" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-map-marker-alt text-red-600 mr-1 sm:mr-2"></i>Adresse *
                         </label>
                         <textarea id="address" 
                                   name="address" 
@@ -113,8 +113,8 @@
 
                     <!-- Commune -->
                     <div>
-                        <label for="commune_id" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-city text-red-600 mr-2"></i>Commune *
+                        <label for="commune_id" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-city text-red-600 mr-1 sm:mr-2"></i>Commune *
                         </label>
                         <select id="commune_id" 
                                 name="commune_id"
@@ -137,8 +137,8 @@
 
                     <!-- Sous-préfecture -->
                     <div>
-                        <label for="sous_prefecture_id" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-landmark text-red-600 mr-2"></i>Sous-préfecture
+                        <label for="sous_prefecture_id" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-landmark text-red-600 mr-1 sm:mr-2"></i>Sous-préfecture
                         </label>
                         <select id="sous_prefecture_id" 
                                 name="sous_prefecture_id"
@@ -157,8 +157,8 @@
 
                     <!-- Latitude -->
                     <div>
-                        <label for="latitude" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-map-pin text-red-600 mr-2"></i>Latitude
+                        <label for="latitude" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-map-pin text-red-600 mr-1 sm:mr-2"></i>Latitude
                         </label>
                         <input type="number" 
                                id="latitude" 
@@ -174,8 +174,8 @@
 
                     <!-- Longitude -->
                     <div>
-                        <label for="longitude" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-map-pin text-red-600 mr-2"></i>Longitude
+                        <label for="longitude" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-map-pin text-red-600 mr-1 sm:mr-2"></i>Longitude
                         </label>
                         <input type="number" 
                                id="longitude" 
@@ -191,8 +191,8 @@
 
                     <!-- Description -->
                     <div class="md:col-span-2">
-                        <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-info-circle text-red-600 mr-2"></i>Description
+                        <label for="description" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-info-circle text-red-600 mr-1 sm:mr-2"></i>Description
                         </label>
                         <textarea id="description" 
                                   name="description" 
@@ -214,21 +214,21 @@
                                    {{ old('is_active', true) ? 'checked' : '' }}
                                    class="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded">
                             <label for="is_active" class="ml-2 block text-sm text-gray-700">
-                                <i class="fas fa-check-circle text-green-600 mr-2"></i>Lieu de vote actif
+                                <i class="fas fa-check-circle text-green-600 mr-1 sm:mr-2"></i>Lieu de vote actif
                             </label>
                         </div>
                     </div>
                 </div>
 
                 <!-- Boutons d'action -->
-                <div class="flex justify-end gap-4 mt-8 pt-6 border-t border-gray-200">
+                <div class="flex justify-end gap-2 sm:gap-3 sm:p-4 mt-8 pt-6 border-t border-gray-200">
                     <a href="{{ route('elections.voting-places', $election) }}" 
                        class="px-6 py-3 text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors duration-200">
                         Annuler
                     </a>
                     <button type="submit" 
                             class="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition-colors duration-200">
-                        <i class="fas fa-save mr-2"></i>Créer le lieu de vote
+                        <i class="fas fa-save mr-1 sm:mr-2"></i>Créer le lieu de vote
                     </button>
                 </div>
             </form>

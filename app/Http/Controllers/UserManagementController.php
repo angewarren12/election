@@ -687,12 +687,27 @@ class UserManagementController extends Controller
     /**
      * API: Get voting offices by voting place
      */
-    public function getVotingOfficesByVotingPlace($votingPlaceId)
+    public function getVotingOfficesByVotingPlace(Request $request, $votingPlaceId)
     {
+        \Log::info('=== DÉBUT getVotingOfficesByVotingPlace ===');
+        \Log::info('votingPlaceId:', ['id' => $votingPlaceId]);
+        
+        $electionId = $request->get('election_id');
+        \Log::info('electionId:', ['id' => $electionId]);
+        
         $votingOffices = VotingOffice::where('voting_place_id', $votingPlaceId)
+            ->when($electionId, function($query, $electionId) {
+                return $query->whereHas('votingPlace', function($q) use ($electionId) {
+                    $q->where('election_id', $electionId);
+                });
+            })
             ->select('id', 'name')
             ->orderBy('name')
             ->get();
+            
+        \Log::info('votingOffices trouvés:', ['count' => $votingOffices->count(), 'data' => $votingOffices->toArray()]);
+        
+        \Log::info('=== FIN getVotingOfficesByVotingPlace ===');
         return response()->json($votingOffices);
     }
 
@@ -717,7 +732,7 @@ class UserManagementController extends Controller
                 $rules['department_id'] = 'required|exists:departments,id';
                 break;
                 
-            case 'communal_supervisor':
+            case 'commune_supervisor':
                 $rules['region_id'] = 'required|exists:regions,id';
                 $rules['department_id'] = 'required|exists:departments,id';
                 $rules['commune_id'] = 'required|exists:communes,id';
@@ -767,16 +782,38 @@ class UserManagementController extends Controller
                 $geographicData['department_id'] = $request->department_id;
                 break;
                 
-            case 'communal_supervisor':
-                $geographicData['region_id'] = $request->region_id;
-                $geographicData['department_id'] = $request->department_id;
-                $geographicData['commune_id'] = $request->commune_id;
+            case 'commune_supervisor':
+                // Récupérer la commune pour obtenir automatiquement department_id et region_id
+                $commune = Commune::with('department.region')->find($request->commune_id);
+                if ($commune) {
+                    $geographicData['commune_id'] = $request->commune_id;
+                    $geographicData['department_id'] = $commune->department_id;
+                    if ($commune->department && $commune->department->region_id) {
+                        $geographicData['region_id'] = $commune->department->region_id;
+                    }
+                } else {
+                    // Fallback si pas de commune trouvée
+                    $geographicData['region_id'] = $request->region_id;
+                    $geographicData['department_id'] = $request->department_id;
+                    $geographicData['commune_id'] = $request->commune_id;
+                }
                 break;
                 
             case 'sous_prefecture_supervisor':
-                $geographicData['region_id'] = $request->region_id;
-                $geographicData['department_id'] = $request->department_id;
-                $geographicData['sous_prefecture_id'] = $request->sous_prefecture_id;
+                // Récupérer la sous-préfecture pour obtenir automatiquement department_id et region_id
+                $sousPrefecture = SousPrefecture::with('department.region')->find($request->sous_prefecture_id);
+                if ($sousPrefecture) {
+                    $geographicData['sous_prefecture_id'] = $request->sous_prefecture_id;
+                    $geographicData['department_id'] = $sousPrefecture->department_id;
+                    if ($sousPrefecture->department && $sousPrefecture->department->region_id) {
+                        $geographicData['region_id'] = $sousPrefecture->department->region_id;
+                    }
+                } else {
+                    // Fallback si pas de sous-préfecture trouvée
+                    $geographicData['region_id'] = $request->region_id;
+                    $geographicData['department_id'] = $request->department_id;
+                    $geographicData['sous_prefecture_id'] = $request->sous_prefecture_id;
+                }
                 break;
                 
             case 'voting_place_supervisor':

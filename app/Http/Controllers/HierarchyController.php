@@ -40,9 +40,21 @@ class HierarchyController extends Controller
     /**
      * Display regions management.
      */
-    public function regions()
+    public function regions(Request $request)
     {
-        $regions = Region::with('departments')->paginate(10);
+        $query = Region::with('departments');
+        
+        // Recherche par nom ou code
+        if ($request->has('search') && $request->search) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('code', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+        
+        $regions = $query->paginate(10)->appends($request->query());
         return view('hierarchy.regions', compact('regions'));
     }
 
@@ -69,7 +81,7 @@ class HierarchyController extends Controller
      */
     public function communes(Request $request)
     {
-        $query = Commune::with(['sousPrefecture.department.region']);
+        $query = Commune::with(['sousPrefecture.department.region', 'department.region']);
         
         // Filtrer par département si spécifié
         if ($request->has('department') && $request->department) {
@@ -171,6 +183,14 @@ class HierarchyController extends Controller
             
             return back()->withErrors(['error' => 'Une erreur est survenue lors de la création de la région: ' . $e->getMessage()])->withInput();
         }
+    }
+
+    /**
+     * Show the form for editing the specified region.
+     */
+    public function editRegion(Region $region)
+    {
+        return view('hierarchy.edit-region', compact('region'));
     }
 
     /**
@@ -287,6 +307,15 @@ class HierarchyController extends Controller
     }
 
     /**
+     * Show the form for editing the specified department.
+     */
+    public function editDepartment(Department $department)
+    {
+        $regions = Region::where('is_active', true)->orderBy('name')->get();
+        return view('hierarchy.edit-department', compact('department', 'regions'));
+    }
+
+    /**
      * Update the specified department.
      */
     public function updateDepartment(Request $request, Department $department)
@@ -312,6 +341,11 @@ class HierarchyController extends Controller
                     'message' => 'Département mis à jour avec succès !',
                     'department' => $department->load('region')
                 ]);
+            }
+
+            // Redirection selon le contexte
+            if ($request->has('redirect_to_region') && $request->redirect_to_region) {
+                return redirect()->route('hierarchy.regions.show', $request->redirect_to_region)->with('success', 'Département mis à jour avec succès !');
             }
 
             return redirect()->route('hierarchy.departments')->with('success', 'Département mis à jour avec succès !');
@@ -340,9 +374,15 @@ class HierarchyController extends Controller
     /**
      * Remove the specified department.
      */
-    public function destroyDepartment(Department $department)
+    public function destroyDepartment(Request $request, Department $department)
     {
+        $region = $department->region; // Sauvegarder avant suppression
         $department->delete();
+
+        // Redirection selon le contexte
+        if ($request->has('redirect_to_region') && $request->redirect_to_region && $region) {
+            return redirect()->route('hierarchy.regions.show', $region)->with('success', 'Département supprimé avec succès !');
+        }
 
         return redirect()->route('hierarchy.departments')->with('success', 'Département supprimé avec succès !');
     }
@@ -430,6 +470,16 @@ class HierarchyController extends Controller
     }
 
     /**
+     * Show the form for editing the specified commune.
+     */
+    public function editCommune(Commune $commune)
+    {
+        $departments = Department::where('is_active', true)->with('region')->orderBy('name')->get();
+        $sousPrefectures = SousPrefecture::where('is_active', true)->orderBy('name')->get();
+        return view('hierarchy.edit-commune', compact('commune', 'departments', 'sousPrefectures'));
+    }
+
+    /**
      * Update the specified commune.
      */
     public function updateCommune(Request $request, Commune $commune)
@@ -439,7 +489,7 @@ class HierarchyController extends Controller
                 'name' => 'required|string|max:255',
                 'code' => 'required|string|max:10|unique:communes,code,' . $commune->id,
                 'department_id' => 'required|exists:departments,id',
-                'sous_prefecture_id' => 'required|exists:sous_prefectures,id',
+                'sous_prefecture_id' => 'nullable|exists:sous_prefectures,id',
                 'description' => 'nullable|string',
                 'is_active' => 'nullable|boolean'
             ]);
@@ -456,6 +506,12 @@ class HierarchyController extends Controller
                     'message' => 'Commune mise à jour avec succès !',
                     'commune' => $commune->load('department.region')
                 ]);
+            }
+
+            // Redirection selon le contexte
+            if ($request->has('redirect_to_department') && $request->redirect_to_department) {
+                $department = $commune->department;
+                return redirect()->route('hierarchy.departments.show', $department)->with('success', 'Commune mise à jour avec succès !');
             }
 
             return redirect()->route('hierarchy.communes')->with('success', 'Commune mise à jour avec succès !');
@@ -484,9 +540,15 @@ class HierarchyController extends Controller
     /**
      * Remove the specified commune.
      */
-    public function destroyCommune(Commune $commune)
+    public function destroyCommune(Request $request, Commune $commune)
     {
+        $department = $commune->department; // Sauvegarder avant suppression
         $commune->delete();
+
+        // Redirection selon le contexte
+        if ($request->has('redirect_to_department') && $request->redirect_to_department && $department) {
+            return redirect()->route('hierarchy.departments.show', $department)->with('success', 'Commune supprimée avec succès !');
+        }
 
         return redirect()->route('hierarchy.communes')->with('success', 'Commune supprimée avec succès !');
     }
@@ -558,6 +620,15 @@ class HierarchyController extends Controller
     }
 
     /**
+     * Show the form for editing the specified sous prefecture.
+     */
+    public function editSousPrefecture(SousPrefecture $sousPrefecture)
+    {
+        $departments = Department::where('is_active', true)->with('region')->orderBy('name')->get();
+        return view('hierarchy.edit-sous-prefecture', compact('sousPrefecture', 'departments'));
+    }
+
+    /**
      * Update the specified sous prefecture.
      */
     public function updateSousPrefecture(Request $request, SousPrefecture $sousPrefecture)
@@ -583,6 +654,12 @@ class HierarchyController extends Controller
                     'message' => 'Sous-préfecture mise à jour avec succès !',
                     'sousPrefecture' => $sousPrefecture->load('department.region')
                 ]);
+            }
+
+            // Redirection selon le contexte
+            if ($request->has('redirect_to_department') && $request->redirect_to_department) {
+                $department = $sousPrefecture->department;
+                return redirect()->route('hierarchy.departments.show', $department)->with('success', 'Sous-préfecture mise à jour avec succès !');
             }
 
             return redirect()->route('hierarchy.sous-prefectures')->with('success', 'Sous-préfecture mise à jour avec succès !');
@@ -611,9 +688,15 @@ class HierarchyController extends Controller
     /**
      * Remove the specified sous prefecture.
      */
-    public function destroySousPrefecture(SousPrefecture $sousPrefecture)
+    public function destroySousPrefecture(Request $request, SousPrefecture $sousPrefecture)
     {
+        $department = $sousPrefecture->department; // Sauvegarder avant suppression
         $sousPrefecture->delete();
+
+        // Redirection selon le contexte
+        if ($request->has('redirect_to_department') && $request->redirect_to_department && $department) {
+            return redirect()->route('hierarchy.departments.show', $department)->with('success', 'Sous-préfecture supprimée avec succès !');
+        }
 
         return redirect()->route('hierarchy.sous-prefectures')->with('success', 'Sous-préfecture supprimée avec succès !');
     }
@@ -717,7 +800,7 @@ class HierarchyController extends Controller
     }
 
     
-   
+
     /**
      * Afficher les détails d'une commune avec ses lieux de vote
      */
@@ -805,8 +888,6 @@ class HierarchyController extends Controller
         
         // Récupérer toutes les élections actives
         $elections = \App\Models\Election::where('is_active', true)
-            ->where('start_date', '<=', now())
-            ->where('end_date', '>=', now())
             ->get();
 
         return view('hierarchy.create-voting-place-commune', compact('commune', 'elections'));
@@ -821,8 +902,6 @@ class HierarchyController extends Controller
         
         // Récupérer toutes les élections actives
         $elections = \App\Models\Election::where('is_active', true)
-            ->where('start_date', '<=', now())
-            ->where('end_date', '>=', now())
             ->get();
 
         return view('hierarchy.create-voting-place-sous-prefecture', compact('sousPrefecture', 'elections'));
@@ -904,5 +983,123 @@ class HierarchyController extends Controller
     {
         $sousPrefecture->load('department.region');
         return view('hierarchy.create-commune', compact('sousPrefecture'));
+    }
+
+    /**
+     * Show the form for editing the specified voting place from commune.
+     */
+    public function editVotingPlaceFromCommune(Commune $commune, VotingPlace $votingPlace)
+    {
+        $votingPlace->load(['commune.department.region', 'sousPrefecture.department.region']);
+        $elections = \App\Models\Election::where('is_active', true)->get();
+        
+        return view('hierarchy.edit-voting-place', compact('votingPlace', 'elections'));
+    }
+
+    /**
+     * Show the form for editing the specified voting place from sous-prefecture.
+     */
+    public function editVotingPlaceFromSousPrefecture(SousPrefecture $sousPrefecture, VotingPlace $votingPlace)
+    {
+        $votingPlace->load(['commune.department.region', 'sousPrefecture.department.region']);
+        $elections = \App\Models\Election::where('is_active', true)->get();
+        
+        return view('hierarchy.edit-voting-place', compact('votingPlace', 'elections'));
+    }
+
+    /**
+     * Update the specified voting place from commune.
+     */
+    public function updateVotingPlaceFromCommune(Request $request, Commune $commune, VotingPlace $votingPlace)
+    {
+        try {
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'address' => 'required|string|max:500',
+                'description' => 'nullable|string|max:1000',
+                'latitude' => 'nullable|numeric|between:-90,90',
+                'longitude' => 'nullable|numeric|between:-180,180',
+                'election_id' => 'required|exists:elections,id',
+                'is_active' => 'boolean'
+            ]);
+
+            $data = $request->all();
+            $data['is_active'] = $request->boolean('is_active', true);
+
+            $votingPlace->update($data);
+
+            return redirect()->route('hierarchy.communes.show', $commune)
+                ->with('success', 'Lieu de vote modifié avec succès !');
+
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'Une erreur est survenue lors de la modification du lieu de vote: ' . $e->getMessage()])->withInput();
+        }
+    }
+
+    /**
+     * Update the specified voting place from sous-prefecture.
+     */
+    public function updateVotingPlaceFromSousPrefecture(Request $request, SousPrefecture $sousPrefecture, VotingPlace $votingPlace)
+    {
+        try {
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'address' => 'required|string|max:500',
+                'description' => 'nullable|string|max:1000',
+                'latitude' => 'nullable|numeric|between:-90,90',
+                'longitude' => 'nullable|numeric|between:-180,180',
+                'election_id' => 'required|exists:elections,id',
+                'is_active' => 'boolean'
+            ]);
+
+            $data = $request->all();
+            $data['is_active'] = $request->boolean('is_active', true);
+
+            $votingPlace->update($data);
+
+            // Redirection selon le contexte
+            if ($request->has('redirect_to_sous_prefecture') && $request->redirect_to_sous_prefecture) {
+                return redirect()->route('hierarchy.sous-prefectures.details', $sousPrefecture)
+                    ->with('success', 'Lieu de vote modifié avec succès !');
+            }
+
+            return redirect()->route('hierarchy.sous-prefectures.details', $sousPrefecture)
+                ->with('success', 'Lieu de vote modifié avec succès !');
+
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'Une erreur est survenue lors de la modification du lieu de vote: ' . $e->getMessage()])->withInput();
+        }
+    }
+
+    /**
+     * Remove the specified voting place from commune.
+     */
+    public function destroyVotingPlaceFromCommune(Commune $commune, VotingPlace $votingPlace)
+    {
+        try {
+            $votingPlace->delete();
+
+            return redirect()->route('hierarchy.communes.show', $commune)
+                ->with('success', 'Lieu de vote supprimé avec succès !');
+
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'Une erreur est survenue lors de la suppression du lieu de vote: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Remove the specified voting place from sous-prefecture.
+     */
+    public function destroyVotingPlaceFromSousPrefecture(SousPrefecture $sousPrefecture, VotingPlace $votingPlace)
+    {
+        try {
+            $votingPlace->delete();
+
+            return redirect()->route('hierarchy.sous-prefectures.details', $sousPrefecture)
+                ->with('success', 'Lieu de vote supprimé avec succès !');
+
+        } catch (\Exception $e) {
+            return back()->withErrors(['error' => 'Une erreur est survenue lors de la suppression du lieu de vote: ' . $e->getMessage()]);
+        }
     }
 }

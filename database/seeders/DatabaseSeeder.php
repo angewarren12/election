@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -13,17 +11,23 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        // Exécuter les seeders pour les données de base
+        // Exécuter les seeders dans l'ordre des dépendances
         $this->call([
-            RoleSeeder::class,
             ElectionTypeSeeder::class,
-            CompleteHierarchySeeder::class,
-            AdminUserSeeder::class,
-            BagueVotingPlacesSeeder::class,
-            TestSupervisorsSeeder::class,
-            UpdateVotingOfficesPopulationSeeder::class,
+            RegionSeeder::class,
+            DepartmentSeeder::class,
+            SousPrefectureSeeder::class,
+            CommuneSeeder::class,
+            ElectionSeeder::class,
+            RoleSeeder::class,
+            UserSeeder::class,
+            VotingPlaceSeeder::class,
+            VotingOfficeSeeder::class,
+            CandidateSeeder::class,
+            UserGeographicAssignmentSeeder::class,
+            CountSessionSeeder::class,
+            VotingResultSeeder::class,
+            VotingCountSeeder::class,
         ]);
     }
 }

@@ -16,13 +16,18 @@ class Election extends Model
         'end_date',
         'description',
         'status',
-        'is_active'
+        'is_active',
+        'results_entry_enabled',
+        'results_entry_enabled_at',
+        'results_entry_enabled_by'
     ];
 
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',
         'is_active' => 'boolean',
+        'results_entry_enabled' => 'boolean',
+        'results_entry_enabled_at' => 'datetime',
     ];
 
     /**
@@ -63,5 +68,45 @@ class Election extends Model
     public function userGeographicAssignments()
     {
         return $this->hasMany(UserGeographicAssignment::class);
+    }
+
+    /**
+     * Get the user who enabled results entry.
+     */
+    public function resultsEntryEnabledBy()
+    {
+        return $this->belongsTo(User::class, 'results_entry_enabled_by');
+    }
+
+    /**
+     * Enable results entry for this election.
+     */
+    public function enableResultsEntry($userId = null)
+    {
+        $this->update([
+            'results_entry_enabled' => true,
+            'results_entry_enabled_at' => now(),
+            'results_entry_enabled_by' => $userId ?? auth()->id(),
+        ]);
+    }
+
+    /**
+     * Disable results entry for this election.
+     */
+    public function disableResultsEntry()
+    {
+        $this->update([
+            'results_entry_enabled' => false,
+            'results_entry_enabled_at' => null,
+            'results_entry_enabled_by' => null,
+        ]);
+    }
+
+    /**
+     * Check if results entry is enabled for this election.
+     */
+    public function isResultsEntryEnabled()
+    {
+        return $this->results_entry_enabled;
     }
 }

@@ -10,6 +10,7 @@ use App\Models\VotingPlace;
 use App\Models\Candidate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use App\Services\ResultsAggregator;
 
 class VotingResultController extends Controller
 {
@@ -18,29 +19,37 @@ class VotingResultController extends Controller
      */
     public function index(Election $election)
     {
+        $perPage = (int) request('per_page', 15);
+        $perPage = $perPage > 0 && $perPage <= 100 ? $perPage : 15;
+
         $votingOffices = VotingOffice::whereHas('votingPlace', function($query) use ($election) {
             $query->where('election_id', $election->id);
-        })->with(['votingPlace.commune.department.region', 'votingPlace.sousPrefecture.department.region'])
-        ->get();
+        })
+        ->with(['votingPlace.commune.department.region', 'votingPlace.sousPrefecture.department.region'])
+        ->orderBy('id')
+        ->paginate($perPage);
 
-        // Récupérer les résultats par bureau de vote
+        // Récupérer les résultats uniquement pour la page courante
         $resultsByOffice = [];
-        foreach ($votingOffices as $office) {
+        foreach ($votingOffices->items() as $office) {
             $results = VotingResult::where('voting_office_id', $office->id)
                 ->with('candidate')
+                ->orderBy('created_at', 'desc')
                 ->get();
-            
-            if ($results->count() > 0) {
-                $resultsByOffice[$office->id] = [
-                    'office' => $office,
-                    'results' => $results,
-                    'totals' => $this->calculateOfficeTotals($results)
-                ];
-            }
+
+            $resultsByOffice[$office->id] = [
+                'office' => $office,
+                'results' => $results,
+                'totals' => ResultsAggregator::getOfficeTotals($office->id),
+            ];
         }
 
-        // Calculer les totaux globaux
-        $globalTotals = $this->calculateGlobalTotals($election);
+        // Calculer les totaux globaux via service (log structuré pour observabilité)
+        $globalTotals = ResultsAggregator::getElectionTotals($election->id);
+        \Log::info('VotingResultController.index.global_totals', [
+            'election_id' => $election->id,
+            'totals' => $globalTotals,
+        ]);
 
         return view('elections.results', compact('election', 'votingOffices', 'resultsByOffice', 'globalTotals'));
     }
@@ -87,7 +96,7 @@ class VotingResultController extends Controller
             }
         }
         
-        $totals = $this->calculateOfficeTotals($existingResults);
+        $totals = ResultsAggregator::getOfficeTotals($votingOffice->id);
 
         return view('elections.office-results', compact('election', 'votingOffice', 'results', 'allCandidates', 'totals'));
     }
@@ -169,16 +178,30 @@ class VotingResultController extends Controller
      */
     public function storeOfficeResults(Request $request, Election $election, VotingOffice $votingOffice)
     {
-        \Log::info('storeOfficeResults appelé', [
-            'election_id' => $election->id,
-            'voting_office_id' => $votingOffice->id,
-            'request_data' => $request->all()
-        ]);
+        \Log::info('========================================');
+        \Log::info('🎯 storeOfficeResults APPELÉ');
+        \Log::info('========================================');
+        \Log::info('📊 Election ID: ' . $election->id . ' - ' . $election->name);
+        \Log::info('🗳️  Voting Office ID: ' . $votingOffice->id . ' - ' . $votingOffice->name);
+        \Log::info('👤 User: ' . auth()->user()->name . ' (ID: ' . auth()->id() . ')');
+        \Log::info('📥 Request Method: ' . $request->method());
+        \Log::info('🔗 Request URL: ' . $request->fullUrl());
+        \Log::info('📋 Toutes les données reçues:', $request->all());
+        \Log::info('🎯 Has total_registered_voters? ' . ($request->has('total_registered_voters') ? 'OUI' : 'NON'));
+        \Log::info('🎯 Has candidates? ' . ($request->has('candidates') ? 'OUI' : 'NON'));
+        \Log::info('========================================');
         
         try {
             // Si c'est juste l'enregistrement des statistiques générales (première étape)
             if ($request->has('total_registered_voters') && !$request->has('candidates')) {
-                \Log::info('Sauvegarde des statistiques générales');
+                \Log::info('✅ DÉTECTION: Sauvegarde des statistiques générales (étape 1)');
+                \Log::info('📊 Valeurs reçues:');
+                \Log::info('  - Inscrits: ' . $request->total_registered_voters);
+                \Log::info('  - Votants: ' . $request->total_voters);
+                \Log::info('  - Suffrages exprimés: ' . $request->valid_votes);
+                \Log::info('  - Bulletins blancs: ' . $request->blank_votes);
+                \Log::info('  - Bulletins nuls: ' . $request->invalid_votes);
+                
                 $request->validate([
                     'total_registered_voters' => 'required|integer|min:0',
                     'total_voters' => 'required|integer|min:0',
@@ -187,40 +210,69 @@ class VotingResultController extends Controller
                     'invalid_votes' => 'required|integer|min:0',
                 ]);
 
+                // borne sup: votants ≤ inscrits, valid/blancs/nuls ≤ votants
+                if ((int)$request->valid_votes > (int)$request->total_voters
+                    || (int)$request->blank_votes > (int)$request->total_voters
+                    || (int)$request->invalid_votes > (int)$request->total_voters) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Les valeurs exprimés/blancs/nuls ne peuvent pas dépasser le nombre de votants'
+                    ], 422);
+                }
+                
+                \Log::info('✅ Validation passée avec succès');
+
                 // Vérifier la cohérence
+                \Log::info('🔍 Vérification de cohérence:');
+                \Log::info('  - Votants (' . $request->total_voters . ') vs Inscrits (' . $request->total_registered_voters . ')');
+                
                 if ($request->total_voters > $request->total_registered_voters) {
+                    \Log::error('❌ ERREUR: Votants > Inscrits');
                     return response()->json([
                         'success' => false,
                         'message' => 'Le nombre de votants ne peut pas dépasser le nombre d\'inscrits'
                     ], 422);
                 }
+                \Log::info('✅ Votants ≤ Inscrits: OK');
 
                 // Vérifier la cohérence des totaux
-                $totalCalculated = $request->valid_votes + $request->blank_votes + $request->invalid_votes;
-                if ($totalCalculated !== $request->total_voters) {
+                $totalCalculated = (int)$request->valid_votes + (int)$request->blank_votes + (int)$request->invalid_votes;
+                \Log::info('🔍 Vérification du total:');
+                \Log::info('  - Suffrages exprimés: ' . $request->valid_votes);
+                \Log::info('  - Bulletins blancs: ' . $request->blank_votes);
+                \Log::info('  - Bulletins nuls: ' . $request->invalid_votes);
+                \Log::info('  - Total calculé: ' . $totalCalculated);
+                \Log::info('  - Total votants attendu: ' . $request->total_voters);
+                
+                if ($totalCalculated !== (int)$request->total_voters) {
+                    \Log::error('❌ ERREUR: Incohérence dans les totaux');
+                    \Log::error('  Total calculé (' . $totalCalculated . ') ≠ Total votants (' . $request->total_voters . ')');
                     return response()->json([
                         'success' => false,
                         'message' => "Incohérence: Total votants ({$request->total_voters}) ≠ Suffrages exprimés ({$request->valid_votes}) + Bulletins blancs ({$request->blank_votes}) + Bulletins nuls ({$request->invalid_votes}) = {$totalCalculated}"
                     ], 422);
                 }
+                \Log::info('✅ Cohérence des totaux: OK');
 
                 // Utiliser les valeurs du formulaire
                 $totalValidVotes = $request->valid_votes;
 
                 DB::beginTransaction();
-                \Log::info('Transaction commencée');
+                \Log::info('💾 Transaction DB commencée');
 
                 try {
                     // Supprimer les anciens résultats s'ils existent
                     $deletedCount = VotingResult::where('voting_office_id', $votingOffice->id)->delete();
-                    \Log::info('Anciens résultats supprimés', ['count' => $deletedCount]);
+                    \Log::info('🗑️  Anciens résultats supprimés: ' . $deletedCount . ' enregistrement(s)');
 
                     // Créer un enregistrement temporaire avec les statistiques générales
                     // On utilise le premier candidat comme référence pour les statistiques générales
                     $firstCandidate = Candidate::where('election_id', $election->id)->first();
-                    \Log::info('Premier candidat trouvé', ['candidate_id' => $firstCandidate ? $firstCandidate->id : null]);
+                    \Log::info('👤 Premier candidat recherché pour élection ID: ' . $election->id);
                     
                     if ($firstCandidate) {
+                        \Log::info('✅ Premier candidat trouvé: ' . $firstCandidate->name . ' (ID: ' . $firstCandidate->id . ')');
+                        
                         $votingResultData = [
                             'election_id' => $election->id,
                             'voting_office_id' => $votingOffice->id,
@@ -234,10 +286,13 @@ class VotingResultController extends Controller
                             'notes' => 'Statistiques générales enregistrées - En attente de saisie des candidats',
                             'created_by' => auth()->id()
                         ];
-                        \Log::info('Données VotingResult à créer', $votingResultData);
+                        \Log::info('📝 Données VotingResult préparées:', $votingResultData);
                         
                         $votingResult = VotingResult::create($votingResultData);
-                        \Log::info('VotingResult créé avec succès', ['id' => $votingResult->id]);
+                        \Log::info('✅ VotingResult créé avec succès! ID: ' . $votingResult->id);
+                    } else {
+                        \Log::error('❌ ERREUR: Aucun candidat trouvé pour l\'élection ID: ' . $election->id);
+                        throw new \Exception('Aucun candidat trouvé pour cette élection');
                     }
 
                     // Mettre à jour le bureau de vote avec les statistiques générales
@@ -247,7 +302,7 @@ class VotingResultController extends Controller
                         'total_voters' => $request->total_voters
                     ]);
                     
-                    $votingOffice->update([
+                $votingOffice->update([
                         'registered_voters' => $request->total_registered_voters,
                         'total_voters' => $request->total_voters,
                         'valid_votes' => $totalValidVotes,
@@ -255,8 +310,14 @@ class VotingResultController extends Controller
                     ]);
                     \Log::info('Bureau de vote mis à jour avec succès');
 
+                // Invalider le cache d'agrégation
+                ResultsAggregator::invalidateForOffice($election->id, $votingOffice->id, $votingOffice->voting_place_id);
+
                     DB::commit();
-                    \Log::info('Transaction commitée avec succès');
+                    \Log::info('========================================');
+                    \Log::info('✅ Transaction COMMITÉ avec succès!');
+                    \Log::info('✅ Statistiques générales enregistrées!');
+                    \Log::info('========================================');
 
                     return response()->json([
                         'success' => true,
@@ -265,20 +326,28 @@ class VotingResultController extends Controller
 
                 } catch (\Exception $e) {
                     DB::rollback();
-                    \Log::error('Erreur lors de la sauvegarde des statistiques générales', [
-                        'error' => $e->getMessage(),
-                        'file' => $e->getFile(),
-                        'line' => $e->getLine(),
-                        'trace' => $e->getTraceAsString()
-                    ]);
+                    \Log::error('========================================');
+                    \Log::error('❌❌❌ ERREUR LORS DE LA SAUVEGARDE ❌❌❌');
+                    \Log::error('========================================');
+                    \Log::error('Message: ' . $e->getMessage());
+                    \Log::error('Fichier: ' . $e->getFile());
+                    \Log::error('Ligne: ' . $e->getLine());
+                    \Log::error('Trace:', ['trace' => $e->getTraceAsString()]);
+                    \Log::error('========================================');
                     throw $e;
                 }
             }
 
             // Si c'est l'enregistrement complet avec les candidats (deuxième étape)
+            // Décoder les candidats si c'est une chaîne JSON
+            $candidatesData = $request->candidates;
+            if (is_string($candidatesData)) {
+                $candidatesData = json_decode($candidatesData, true);
+            }
+            
             \Log::info('Sauvegarde des résultats par candidat', [
-                'candidates_count' => count($request->candidates ?? []),
-                'candidates_data' => $request->candidates
+                'candidates_count' => count($candidatesData ?? []),
+                'candidates_data' => $candidatesData
             ]);
             $request->validate([
                 'total_registered_voters' => 'required|integer|min:0',
@@ -286,19 +355,33 @@ class VotingResultController extends Controller
                 'valid_votes' => 'required|integer|min:0',
                 'blank_votes' => 'required|integer|min:0',
                 'invalid_votes' => 'required|integer|min:0',
-                'candidates' => 'required|array',
-                'candidates.*.candidate_id' => 'required|exists:candidates,id',
-                'candidates.*.votes_received' => 'required|integer|min:0',
+                'candidates' => 'required',
                 'pv_photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
                 'notes' => 'nullable|string|max:1000'
             ]);
+
+            // borne sup: votants ≤ inscrits, aucun total > votants
+            if ((int)$request->total_voters > (int)$request->total_registered_voters) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Le nombre de votants ({$request->total_voters}) ne peut pas dépasser le nombre d'inscrits ({$request->total_registered_voters})"
+                ], 422);
+            }
+            if ((int)$request->valid_votes > (int)$request->total_voters
+                || (int)$request->blank_votes > (int)$request->total_voters
+                || (int)$request->invalid_votes > (int)$request->total_voters) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Les valeurs exprimés/blancs/nuls ne peuvent pas dépasser le nombre de votants'
+                ], 422);
+            }
 
             // Utiliser les suffrages exprimés du formulaire (saisie manuelle)
             $totalValidVotes = $request->valid_votes;
 
             // Vérifier la cohérence des totaux
-            $totalCalculated = $request->valid_votes + $request->blank_votes + $request->invalid_votes;
-            if ($totalCalculated !== $request->total_voters) {
+            $totalCalculated = (int)$request->valid_votes + (int)$request->blank_votes + (int)$request->invalid_votes;
+            if ($totalCalculated !== (int)$request->total_voters) {
                 return response()->json([
                     'success' => false,
                     'message' => "Incohérence: Total votants ({$request->total_voters}) ≠ Suffrages exprimés ({$request->valid_votes}) + Bulletins blancs ({$request->blank_votes}) + Bulletins nuls ({$request->invalid_votes}) = {$totalCalculated}"
@@ -306,8 +389,12 @@ class VotingResultController extends Controller
             }
 
             // Vérifier la cohérence des votes candidats
-            $totalVotes = collect($request->candidates)->sum('votes_received');
-            if ($totalVotes != $totalValidVotes) {
+            $totalVotes = collect($candidatesData)->sum(function($c){
+                $v = (int)($c['votes_received'] ?? 0);
+                if ($v < 0) { throw \Illuminate\Validation\ValidationException::withMessages(['candidates' => 'Une voix candidat est négative']); }
+                return $v;
+            });
+            if ($totalVotes != (int)$totalValidVotes) {
                 return response()->json([
                     'success' => false,
                     'message' => "Le total des votes reçus ($totalVotes) ne correspond pas au nombre de suffrages exprimés ($totalValidVotes)"
@@ -331,10 +418,10 @@ class VotingResultController extends Controller
 
                 // Créer les nouveaux résultats
                 \Log::info('Création des résultats pour chaque candidat', [
-                    'candidates_to_create' => count($request->candidates)
+                    'candidates_to_create' => count($candidatesData)
                 ]);
                 
-                foreach ($request->candidates as $index => $candidateData) {
+                foreach ($candidatesData as $index => $candidateData) {
                     \Log::info("Création du résultat pour le candidat {$index}", [
                         'candidate_id' => $candidateData['candidate_id'],
                         'votes_received' => $candidateData['votes_received']
@@ -369,6 +456,9 @@ class VotingResultController extends Controller
                     'valid_votes' => $totalValidVotes,
                     'invalid_votes' => $request->invalid_votes,
                 ]);
+
+                // Invalider le cache d'agrégation
+                ResultsAggregator::invalidateForOffice($election->id, $votingOffice->id, $votingOffice->voting_place_id);
 
                 DB::commit();
 
@@ -431,6 +521,9 @@ class VotingResultController extends Controller
                 'valid_votes' => null,
                 'invalid_votes' => null,
             ]);
+
+            // Invalider le cache d'agrégation
+            ResultsAggregator::invalidateForOffice($election->id, $votingOffice->id, $votingOffice->voting_place_id);
 
             \Log::info('Bureau de vote réinitialisé', [
                 'voting_office_id' => $votingOffice->id
@@ -615,7 +708,7 @@ class VotingResultController extends Controller
             $officeResults = $office->votingResults()->orderBy('created_at', 'desc')->get();
             
             if ($officeResults->count() > 0) {
-                $officeTotals = $this->calculateOfficeTotals($officeResults);
+                $officeTotals = ResultsAggregator::getOfficeTotals($office->id);
                 
                 // Ajouter aux totaux globaux
                 $totalStats['total_registered_voters'] += $officeTotals['total_registered_voters'];

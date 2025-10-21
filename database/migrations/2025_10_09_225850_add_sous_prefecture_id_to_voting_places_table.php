@@ -16,8 +16,8 @@ return new class extends Migration
             $table->foreignId('sous_prefecture_id')->nullable()->after('commune_id')->constrained()->onDelete('cascade');
         });
         
-        // Add a check constraint to ensure either commune_id or sous_prefecture_id is set, but not both
-        DB::statement('ALTER TABLE voting_places ADD CONSTRAINT check_commune_or_sous_prefecture CHECK ((commune_id IS NOT NULL AND sous_prefecture_id IS NULL) OR (commune_id IS NULL AND sous_prefecture_id IS NOT NULL))');
+        // Compatibilité SQLite: pas de CHECK via ALTER TABLE portable.
+        // La contrainte est validée applicativement (modèle/validation). On évite les statements bruts pour les tests SQLite.
     }
 
     /**
@@ -25,8 +25,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Drop the check constraint first
-        DB::statement('ALTER TABLE voting_places DROP CONSTRAINT check_commune_or_sous_prefecture');
+        // Rien à supprimer côté SQLite (pas de contrainte ajoutée).
         
         Schema::table('voting_places', function (Blueprint $table) {
             $table->dropForeign(['sous_prefecture_id']);

@@ -4,10 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="session-lifetime" content="{{ config('session.lifetime') * 60 }}">
     <title>@yield('title', 'Election CI - Plateforme de Gestion des Élections')</title>
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    @if(app()->environment('local') && file_exists(public_path('build/.vite/manifest.json')))
+        <!-- Développement local avec assets compilés -->
+        @include('layouts.production-assets')
+    @elseif(app()->environment('local'))
+        <!-- Développement local avec Vite -->
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @else
+        <!-- Production avec assets compilés -->
+        @include('layouts.production-assets')
+    @endif
+
     
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
@@ -20,6 +30,11 @@
     
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Gestionnaire de Session -->
+    <script src="{{ asset('js/session-manager.js') }}"></script>
+    
+    <!-- CSS pour corrections tablette -->
     
     <style>
         body {
@@ -46,6 +61,69 @@
                 transform: translateX(-100%);
             }
         }
+        
+        /* Fix spécifique pour tablettes */
+        @media (min-width: 768px) and (max-width: 1024px) {
+            .sidebar-transition {
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 50;
+            }
+            
+            .sidebar-transition.open {
+                transform: translateX(0);
+            }
+            
+            /* S'assurer que le contenu principal prend toute la largeur sur tablette */
+            .main-content {
+                width: 100%;
+                margin-left: 0 !important;
+            }
+            
+            /* Padding réduit sur mobile et tablette */
+            @media (max-width: 1024px) {
+                main {
+                    padding: 1rem !important;
+                }
+            }
+            
+            /* Fix pour les cartes sur tablette */
+            .metro-card {
+                margin-bottom: 1rem;
+                width: 100%;
+            }
+            
+            /* Fix pour les grilles sur tablette */
+            .grid {
+                grid-template-columns: 1fr !important;
+                gap: 1rem;
+            }
+            
+            .grid-cols-2 {
+                grid-template-columns: 1fr !important;
+            }
+            
+            .grid-cols-3 {
+                grid-template-columns: 1fr !important;
+            }
+            
+            .grid-cols-4 {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+            
+            /* Fix pour les boutons sur tablette */
+            .btn, button {
+                width: 100%;
+                margin-bottom: 0.5rem;
+            }
+            
+            /* Fix pour les formulaires sur tablette */
+            .form-input, input, select, textarea {
+                width: 100%;
+                box-sizing: border-box;
+            }
+        }
+        
     </style>
 </head>
 <body class="h-full bg-gray-50">
@@ -56,12 +134,12 @@
         @endif
         
         <!-- Contenu principal -->
-        <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="flex-1 flex flex-col overflow-hidden main-content">
             <!-- Top Navigation -->
             @include('components.top-navbar')
             
             <!-- Contenu de la page -->
-            <main class="flex-1 overflow-y-auto">
+            <main class="flex-1 overflow-y-auto p-6">
                 @yield('content')
             </main>
         </div>
@@ -69,6 +147,8 @@
 
     <!-- Scripts -->
     @stack('scripts')
+    
+    <!-- JavaScript pour détection tablette -->
     
     <script>
         // Gestion de la sidebar
@@ -82,6 +162,8 @@
             function openSidebar() {
                 if (sidebar) {
                     sidebar.classList.remove('-translate-x-full');
+                    sidebar.classList.add('translate-x-0');
+                    sidebar.classList.add('open');
                 }
                 if (sidebarOverlay) {
                     sidebarOverlay.classList.remove('hidden');
@@ -96,7 +178,9 @@
             // Fonction pour fermer la sidebar
             function closeSidebar() {
                 if (sidebar) {
+                    sidebar.classList.remove('translate-x-0');
                     sidebar.classList.add('-translate-x-full');
+                    sidebar.classList.remove('open');
                 }
                 if (sidebarOverlay) {
                     sidebarOverlay.style.opacity = '0';
@@ -122,7 +206,14 @@
                 sidebarToggle.addEventListener('click', closeSidebar);
             }
             if (mobileMenuButton) {
-                mobileMenuButton.addEventListener('click', openSidebar);
+                mobileMenuButton.addEventListener('click', function() {
+                    // Vérifier si la sidebar existe (seulement pour les admins)
+                    if (sidebar) {
+                        openSidebar();
+                    } else {
+                        console.log('Sidebar non disponible pour cet utilisateur');
+                    }
+                });
             }
             if (sidebarOverlay) {
                 sidebarOverlay.addEventListener('click', closeSidebar);
@@ -160,6 +251,16 @@
                     });
                 });
             }
+            
+            // Gestion du redimensionnement de la fenêtre
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 1024) {
+                    // Sur desktop, fermer la sidebar si elle est ouverte
+                    if (sidebar && !sidebar.classList.contains('-translate-x-full')) {
+                        closeSidebar();
+                    }
+                }
+            });
         });
     </script>
 </body>

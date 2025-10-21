@@ -15,6 +15,7 @@ class VotingOffice extends Model
         'name',
         'code',
         'voting_place_id',
+        'election_id',
         'max_voters',
         'registered_voters',
         'description',
@@ -24,6 +25,14 @@ class VotingOffice extends Model
     protected $casts = [
         'is_active' => 'boolean',
     ];
+
+    /**
+     * Get the election that owns the voting office.
+     */
+    public function election()
+    {
+        return $this->belongsTo(Election::class);
+    }
 
     /**
      * Get the voting place that owns the voting office.

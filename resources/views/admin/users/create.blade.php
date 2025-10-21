@@ -3,18 +3,18 @@
 @section('title', 'Créer un Utilisateur')
 
 @section('content')
-<div class="container mx-auto px-4 py-6">
+<div class="container mx-auto px-4 sm:px-6 lg:px-8 sm:px-6 lg:px-8 py-4 sm:py-6">
     <div class="max-w-4xl mx-auto">
         <!-- En-tête -->
         <div class="mb-8">
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-3xl font-bold text-gray-900">Créer un Utilisateur</h1>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Créer un Utilisateur</h1>
                     <p class="text-gray-600 mt-2">Assignez des rôles et des zones géographiques à un nouvel utilisateur</p>
                 </div>
                 <a href="{{ route('admin.users.index') }}" 
                    class="inline-flex items-center px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
-                    <i class="fas fa-arrow-left mr-2"></i>
+                    <i class="fas fa-arrow-left mr-1 sm:mr-2"></i>
                     Retour à la liste
                 </a>
             </div>
@@ -28,17 +28,17 @@
             <input type="hidden" name="role_id" id="roleIdInput">
             
             <!-- Informations personnelles -->
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                <h2 class="text-xl font-semibold text-gray-900 mb-6 flex items-center">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 sm:p-4 sm:p-6">
+                <h2 class="text-sm sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4 sm:mb-6 flex items-center">
                     <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
                         <i class="fas fa-user text-blue-600"></i>
                     </div>
                     Informations Personnelles
                 </h2>
                 
-                <div class="grid grid-cols-1 gap-6">
+                <div class="grid grid-cols-1 gap-2 sm:gap-3 sm:p-4 sm:p-6">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                             Nom complet *
                         </label>
                         <input type="text" name="full_name" required
@@ -47,7 +47,7 @@
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                             Email *
                         </label>
                         <input type="email" name="email" required
@@ -56,7 +56,7 @@
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                             Téléphone
                         </label>
                         <input type="tel" name="phone"
@@ -65,7 +65,7 @@
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                             Mot de passe temporaire
                         </label>
                         <input type="password" name="password" required
@@ -78,8 +78,8 @@
             </div>
 
             <!-- Assignation de rôles -->
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                <h2 class="text-xl font-semibold text-gray-900 mb-6 flex items-center">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 sm:p-4 sm:p-6">
+                <h2 class="text-sm sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4 sm:mb-6 flex items-center">
                     <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center mr-3">
                         <i class="fas fa-user-shield text-green-600"></i>
                     </div>
@@ -87,8 +87,8 @@
                 </h2>
 
                 <!-- Sélection du rôle -->
-                <div class="mb-6">
-                    <label class="block text-sm font-medium text-gray-700 mb-3">
+                <div class="mb-3 sm:mb-4 sm:mb-6">
+                    <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-3">
                         Rôle Principal *
                     </label>
                     <select id="roleSelect" required
@@ -103,8 +103,8 @@
                 </div>
 
                 <!-- Sélection de l'élection -->
-                <div class="mb-6">
-                    <label class="block text-sm font-medium text-gray-700 mb-3">
+                <div class="mb-3 sm:mb-4 sm:mb-6">
+                    <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-3">
                         Élection *
                     </label>
                     <select id="electionSelect" name="election_id" required
@@ -118,14 +118,14 @@
 
                 <!-- Zone géographique dynamique -->
                 <div id="geographicSection" class="hidden">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4 flex items-center">
-                        <div class="w-6 h-6 bg-purple-100 rounded-lg flex items-center justify-center mr-2">
+                    <h3 class="text-lg font-medium text-gray-900 mb-3 sm:mb-4 flex items-center">
+                        <div class="w-6 h-6 bg-purple-100 rounded-lg flex items-center justify-center mr-1 sm:mr-2">
                             <i class="fas fa-map-marker-alt text-purple-600 text-sm"></i>
                         </div>
                         Zone Géographique
                     </h3>
                     
-                    <div id="geographicFields" class="space-y-4">
+                    <div id="geographicFields" class="space-y-3 sm:space-y-4">
                         <!-- Les champs seront ajoutés dynamiquement selon le rôle -->
                     </div>
                 </div>
@@ -140,10 +140,10 @@
                 <button type="submit" 
                         id="submitButton"
                         class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center">
-                    <i class="fas fa-save mr-2"></i>
+                    <i class="fas fa-save mr-1 sm:mr-2"></i>
                     <span id="submitText">Créer l'Utilisateur</span>
                     <span id="loadingText" class="hidden">
-                        <i class="fas fa-spinner fa-spin mr-2"></i>
+                        <i class="fas fa-spinner fa-spin mr-1 sm:mr-2"></i>
                         Création en cours...
                     </span>
                 </button>
@@ -153,14 +153,14 @@
 </div>
 
 <!-- Toast pour les notifications -->
-<div id="toast" class="fixed top-4 right-4 z-50 hidden">
-    <div class="bg-white border-l-4 border-red-500 shadow-lg rounded-lg p-4 max-w-sm">
+<div id="toast" class="fixed top-3 sm:p-4 right-4 z-50 hidden">
+    <div class="bg-white border-l-4 border-red-500 shadow-lg rounded-lg p-3 sm:p-4 max-w-sm">
         <div class="flex items-center">
             <div class="flex-shrink-0">
                 <i class="fas fa-exclamation-circle text-red-500"></i>
             </div>
             <div class="ml-3">
-                <p class="text-sm font-medium text-gray-900" id="toast-message"></p>
+                <p class="text-xs sm:text-sm font-medium text-gray-900" id="toast-message"></p>
             </div>
             <div class="ml-auto pl-3">
                 <button onclick="hideToast()" class="text-gray-400 hover:text-gray-600">
@@ -172,14 +172,14 @@
 </div>
 
 <!-- Toast de succès -->
-<div id="success-toast" class="fixed top-4 right-4 z-50 hidden">
-    <div class="bg-white border-l-4 border-green-500 shadow-lg rounded-lg p-4 max-w-sm">
+<div id="success-toast" class="fixed top-3 sm:p-4 right-4 z-50 hidden">
+    <div class="bg-white border-l-4 border-green-500 shadow-lg rounded-lg p-3 sm:p-4 max-w-sm">
         <div class="flex items-center">
             <div class="flex-shrink-0">
                 <i class="fas fa-check-circle text-green-500"></i>
             </div>
             <div class="ml-3">
-                <p class="text-sm font-medium text-gray-900" id="success-toast-message"></p>
+                <p class="text-xs sm:text-sm font-medium text-gray-900" id="success-toast-message"></p>
             </div>
             <div class="ml-auto pl-3">
                 <button onclick="hideSuccessToast()" class="text-gray-400 hover:text-gray-600">
@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Créer le champ région
     function createRegionField() {
         return `
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                 Région *
             </label>
             <select name="region_id" required
@@ -487,7 +487,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Créer le champ département
     function createDepartmentField() {
         return `
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                 Département *
             </label>
             <select name="department_id" required
@@ -500,7 +500,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Créer le champ commune
     function createCommuneField() {
         return `
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                 Commune *
             </label>
             <select name="commune_id" required
@@ -513,7 +513,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Créer le champ sous-préfecture
     function createSousPrefectureField() {
         return `
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                 Sous-Préfecture *
             </label>
             <select name="sous_prefecture_id" required
@@ -526,7 +526,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Créer le champ type de parent
     function createParentTypeField() {
         return `
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                 Type de Zone *
             </label>
             <select name="parent_type" required
@@ -542,7 +542,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Créer le champ lieu de vote
     function createVotingPlaceField() {
         return `
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                 Lieu de Vote *
             </label>
             <select name="voting_place_id" required
@@ -555,7 +555,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Créer le champ bureau de vote
     function createVotingOfficeField() {
         return `
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                 Bureau de Vote *
             </label>
             <select name="voting_office_id" required
@@ -675,8 +675,19 @@ document.addEventListener('DOMContentLoaded', function() {
     function loadVotingOffices(votingPlaceId) {
         if (!votingPlaceId) return;
         
-        fetch(`/api/voting-offices/${votingPlaceId}`)
-            .then(response => response.json())
+        // Récupérer l'ID de l'élection sélectionnée
+        const electionId = document.getElementById('electionSelect').value;
+        if (!electionId) {
+            console.error('Aucune élection sélectionnée');
+            return;
+        }
+        
+        fetch(`/api/voting-offices-by-place/${votingPlaceId}?election_id=${electionId}`)
+            .then(response => {
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+                return response.json();
+            })
             .then(data => {
                 console.log('Données bureaux de vote reçues:', data); // Debug
                 
@@ -684,15 +695,42 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (select) {
                     select.innerHTML = '<option value="">Sélectionnez un bureau de vote</option>';
                     
-                    // Vérifier si data est un tableau
-                    const offices = Array.isArray(data) ? data : (data.data || []);
+                    let offices = [];
                     
-                    offices.forEach(votingOffice => {
-                        select.innerHTML += `<option value="${votingOffice.id}">${votingOffice.name}</option>`;
-                    });
+                    // Gérer différentes structures de données de l'API
+                    if (Array.isArray(data)) {
+                        // Si l'API retourne directement un tableau
+                        offices = data;
+                    } else if (data && data.success && data.votingoffice) {
+                        // Si l'API retourne { success: true, votingoffice: {...} }
+                        offices = [data.votingoffice];
+                    } else if (data && data.data && Array.isArray(data.data)) {
+                        // Si l'API retourne { data: [...] }
+                        offices = data.data;
+                    } else if (data && Array.isArray(data.votingoffices)) {
+                        // Si l'API retourne { votingoffices: [...] }
+                        offices = data.votingoffices;
+                    }
+                    
+                    console.log('Offices extraits:', offices); // Debug
+                    
+                    if (offices.length === 0) {
+                        select.innerHTML += '<option value="" disabled>Aucun bureau de vote trouvé pour ce lieu</option>';
+                    } else {
+                        offices.forEach(votingOffice => {
+                            select.innerHTML += `<option value="${votingOffice.id}">${votingOffice.name}</option>`;
+                        });
+                    }
                 }
             })
-            .catch(error => console.error('Erreur lors du chargement des bureaux de vote:', error));
+            .catch(error => {
+                console.error('Erreur lors du chargement des bureaux de vote:', error);
+                console.error('Error details:', error.message);
+                const select = document.querySelector('.voting-office-select');
+                if (select) {
+                    select.innerHTML = '<option value="">Erreur de chargement des bureaux</option>';
+                }
+            });
     }
 
     // Événements pour les dépendances
@@ -712,6 +750,12 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         } else if (e.target.classList.contains('voting-place-select')) {
             loadVotingOffices(e.target.value);
+        } else if (e.target.id === 'electionSelect') {
+            // Quand l'élection change, recharger les bureaux de vote si un lieu est sélectionné
+            const votingPlaceSelect = document.querySelector('.voting-place-select');
+            if (votingPlaceSelect && votingPlaceSelect.value) {
+                loadVotingOffices(votingPlaceSelect.value);
+            }
         }
     });
 });

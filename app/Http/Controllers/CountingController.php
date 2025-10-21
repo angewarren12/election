@@ -28,23 +28,42 @@ class CountingController extends Controller
         $assignedPlaces = $user->getAssignedVotingPlaces($election->id);
         $votingPlaceIds = collect($assignedPlaces)->pluck('id')->filter()->values();
 
+        // Pour les superviseurs de bureau de vote, filtrer les bureaux assignés
+        $assignedOfficeIds = null;
+        if ($user->getPrimaryRole($election->id) === 'voting_office_supervisor') {
+            $assignedOffices = $user->getAssignedVotingOffices($election->id);
+            $assignedOfficeIds = $assignedOffices->pluck('id')->toArray();
+        }
+
         // Recharger comme collection Eloquent avec eager loading (pour éviter l'erreur load sur Collection)
         $votingPlaces = \App\Models\VotingPlace::with([
-            'votingOffices' => function($query) {
+            'votingOffices' => function($query) use ($assignedOfficeIds) {
                 $query->withSum(['votingCounts as today_count' => function($q) {
                     $q->whereDate('counted_at', today());
                 }], 'count_value')
                 ->with(['votingCounts' => function($q) {
                     $q->whereDate('counted_at', today())->latest('counted_at')->limit(1);
                 }]);
+                
+                // Filtrer les bureaux pour les superviseurs de bureau de vote
+                if ($assignedOfficeIds !== null) {
+                    $query->whereIn('id', $assignedOfficeIds);
+                }
             },
             'commune.department.region'
         ])->whereIn('id', $votingPlaceIds)->get();
+        
+        \Log::info('Voting places found: ' . $votingPlaces->count());
+        \Log::info('Voting places: ', $votingPlaces->toArray());
 
-        // Récupérer ou créer une session de comptage pour aujourd'hui
-        $countSession = $this->getOrCreateTodaySession($election);
+        // Récupérer la session de comptage de l'élection
+        $countSession = $this->getElectionSession($election);
 
-        return view('counting.index', compact('votingPlaces', 'election', 'countSession'));
+        // Récupérer les communes et sous-préfectures pour les filtres
+        $communes = \App\Models\Commune::with('department.region')->orderBy('name')->get();
+        $sousPrefectures = \App\Models\SousPrefecture::with('department.region')->orderBy('name')->get();
+
+        return view('counting.index', compact('votingPlaces', 'election', 'countSession', 'communes', 'sousPrefectures'));
     }
 
     /**
@@ -102,9 +121,9 @@ class CountingController extends Controller
         // Calculer la valeur à ajouter
         $valueToAdd = ($totalType === 'set_total') ? ($countValue - $currentTotal) : $countValue;
 
-        // Récupérer ou créer une session de comptage
+        // Récupérer la session de comptage de l'élection
         $election = Election::where('is_active', true)->first();
-        $countSession = $this->getOrCreateTodaySession($election);
+        $countSession = $this->getElectionSession($election);
 
         // Créer un nouveau comptage
         $votingCount = VotingCount::create([
@@ -247,8 +266,6 @@ class CountingController extends Controller
                 ->distinct('voting_office_id')
                 ->count('voting_office_id'),
             
-            'total_offices' => $officeIds->count(),
-            
             'last_activity' => VotingCount::whereIn('voting_office_id', $officeIds)
                 ->where('counted_by', $user->id)
                 ->latest('counted_at')
@@ -259,29 +276,24 @@ class CountingController extends Controller
     }
 
     /**
-     * Récupérer ou créer une session de comptage pour aujourd'hui
+     * Récupérer la session de comptage de l'élection (UNE SEULE session par élection)
      */
-    private function getOrCreateTodaySession($election)
+    private function getElectionSession($election)
     {
-        $today = today();
+        // Récupérer LA session de l'élection (il n'y en a qu'une)
+        $session = CountSession::where('election_id', $election->id)->first();
         
-        // Chercher une session active pour aujourd'hui
-        $session = CountSession::where('election_id', $election->id)
-            ->where('status', 'active')
-            ->whereDate('start_time', $today)
-            ->first();
-
+        // Si elle n'existe pas (migration d'anciennes données), la créer
         if (!$session) {
-            // Créer une nouvelle session pour aujourd'hui
             $session = CountSession::create([
                 'election_id' => $election->id,
-                'session_name' => 'Session du ' . $today->format('d/m/Y'),
-                'start_time' => $today->startOfDay(),
+                'session_name' => 'Session ' . $election->name,
+                'start_time' => $election->start_date ?? now(),
                 'status' => 'active',
-                'description' => 'Session de comptage automatique pour ' . $today->format('d/m/Y'),
+                'description' => 'Session de comptage pour ' . $election->name,
             ]);
         }
-
+        
         return $session;
     }
 

@@ -9,37 +9,53 @@
         <div class="bg-gradient-to-r from-red-600 to-orange-600 px-6 py-6 rounded-t-xl">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
                 <div class="flex items-center mb-4 lg:mb-0">
-                    <div class="w-16 h-16 bg-white bg-opacity-20 rounded-2xl flex items-center justify-center mr-4">
-                        <i class="fas fa-map-marker-alt text-white text-2xl"></i>
+                    <div class="w-12 h-12 sm:w-16 sm:h-16 bg-white bg-opacity-20 rounded-2xl flex items-center justify-center mr-3 sm:mr-4">
+                        <i class="fas fa-map-marker-alt text-white text-lg sm:text-2xl"></i>
                     </div>
                     <div>
-                        <h1 class="text-3xl font-bold text-white mb-2">Lieux de vote</h1>
-                        <p class="text-red-100">{{ $election->name }}</p>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-white mb-2">Lieux de vote</h1>
+                        <p class="text-red-100 text-sm sm:text-base">{{ $election->name }}</p>
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-3">
+                <div class="flex flex-wrap gap-2 sm:gap-3">
                     @if(request('from') === 'commune' && request('commune_id'))
                         {{-- Retour à la commune si on vient de là --}}
                         <a href="{{ route('hierarchy.communes.show', request('commune_id')) }}" 
-                           class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
-                            <i class="fas fa-arrow-left mr-2"></i>Retour à la commune
+                           class="px-3 sm:px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center text-sm sm:text-base">
+                            <i class="fas fa-arrow-left mr-1 sm:mr-2"></i>
+                            <span class="hidden sm:inline">Retour à la commune</span>
+                            <span class="sm:hidden">Retour</span>
+                        </a>
+                    @elseif(request('from') === 'sous-prefecture' && request('sous_prefecture_id'))
+                        {{-- Retour à la sous-préfecture si on vient de là --}}
+                        <a href="{{ route('hierarchy.sous-prefectures.details', request('sous_prefecture_id')) }}" 
+                           class="px-3 sm:px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center text-sm sm:text-base">
+                            <i class="fas fa-arrow-left mr-1 sm:mr-2"></i>
+                            <span class="hidden sm:inline">Retour à la sous-préfecture</span>
+                            <span class="sm:hidden">Retour</span>
                         </a>
                     @elseif(auth()->user()->isAdmin())
                         <a href="{{ route('elections.show', $election) }}" 
-                           class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
-                            <i class="fas fa-arrow-left mr-2"></i>Retour à l'élection
+                           class="px-3 sm:px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center text-sm sm:text-base">
+                            <i class="fas fa-arrow-left mr-1 sm:mr-2"></i>
+                            <span class="hidden sm:inline">Retour à l'élection</span>
+                            <span class="sm:hidden">Retour</span>
                         </a>
                     @else
                         <a href="{{ route('dashboard.v2') }}" 
-                           class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
-                            <i class="fas fa-arrow-left mr-2"></i>Retour au dashboard
+                           class="px-3 sm:px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center text-sm sm:text-base">
+                            <i class="fas fa-arrow-left mr-1 sm:mr-2"></i>
+                            <span class="hidden sm:inline">Retour au dashboard</span>
+                            <span class="sm:hidden">Retour</span>
                         </a>
                     @endif
                     
                     @if(auth()->user()->isAdmin())
                         <a href="{{ route('elections.voting-places.create', $election) }}" 
-                           class="px-4 py-2 bg-white text-red-600 hover:bg-red-50 rounded-xl font-medium transition-all duration-200 flex items-center">
-                            <i class="fas fa-plus mr-2"></i>Nouveau lieu
+                           class="px-3 sm:px-4 py-2 bg-white text-red-600 hover:bg-red-50 rounded-xl font-medium transition-all duration-200 flex items-center text-sm sm:text-base">
+                            <i class="fas fa-plus mr-1 sm:mr-2"></i>
+                            <span class="hidden sm:inline">Nouveau lieu</span>
+                            <span class="sm:hidden">Nouveau</span>
                         </a>
                     @endif
                 </div>
@@ -63,44 +79,44 @@
 @endif
 
 <!-- Statistiques -->
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+<div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 mb-8">
     <div class="metro-card">
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="flex items-center">
-                <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center mr-4">
-                    <i class="fas fa-map-marker-alt text-red-600 text-xl"></i>
+                <div class="w-10 h-10 sm:w-12 sm:h-12 bg-red-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
+                    <i class="fas fa-map-marker-alt text-red-600 text-sm sm:text-xl"></i>
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Total lieux</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $votingPlaces->total() }}</p>
+                    <p class="text-xs sm:text-sm font-medium text-gray-500">Total lieux</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $votingPlaces->total() }}</p>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="metro-card">
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="flex items-center">
-                <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mr-4">
-                    <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                <div class="w-10 h-10 sm:w-12 sm:h-12 bg-green-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
+                    <i class="fas fa-check-circle text-green-600 text-sm sm:text-xl"></i>
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Lieux actifs</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $votingPlaces->where('is_active', true)->count() }}</p>
+                    <p class="text-xs sm:text-sm font-medium text-gray-500">Lieux actifs</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $votingPlaces->where('is_active', true)->count() }}</p>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="metro-card">
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="flex items-center">
-                <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mr-4">
-                    <i class="fas fa-vote-yea text-blue-600 text-xl"></i>
+                <div class="w-10 h-10 sm:w-12 sm:h-12 bg-blue-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
+                    <i class="fas fa-vote-yea text-blue-600 text-sm sm:text-xl"></i>
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Bureaux créés</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $votingPlaces->sum(function($place) { return $place->votingOffices->count(); }) }}</p>
+                    <p class="text-xs sm:text-sm font-medium text-gray-500">Bureaux créés</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $votingPlaces->sum(function($place) { return $place->votingOffices->count(); }) }}</p>
                 </div>
             </div>
         </div>
@@ -108,77 +124,36 @@
 </div>
 
 <!-- Statistiques supplémentaires -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+<div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 gap-4 sm:gap-6 mb-8">
     <div class="metro-card">
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="flex items-center">
-                <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mr-4">
-                    <i class="fas fa-city text-purple-600 text-xl"></i>
+                <div class="w-10 h-10 sm:w-12 sm:h-12 bg-purple-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
+                    <i class="fas fa-city text-purple-600 text-sm sm:text-xl"></i>
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Communes avec lieux</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $communes->count() }}</p>
+                    <p class="text-xs sm:text-sm font-medium text-gray-500">Communes avec lieux</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $communes->count() }}</p>
                 </div>
             </div>
         </div>
     </div>
     
     <div class="metro-card">
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
             <div class="flex items-center">
-                <div class="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center mr-4">
-                    <i class="fas fa-landmark text-indigo-600 text-xl"></i>
+                <div class="w-10 h-10 sm:w-12 sm:h-12 bg-indigo-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4">
+                    <i class="fas fa-landmark text-indigo-600 text-sm sm:text-xl"></i>
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Sous-préfectures avec lieux</p>
-                    <p class="text-2xl font-bold text-gray-900">{{ $sousPrefectures->count() }}</p>
+                    <p class="text-xs sm:text-sm font-medium text-gray-500">Sous-préfectures avec lieux</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900">{{ $sousPrefectures->count() }}</p>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Barre de recherche rapide (pour tous les utilisateurs) -->
-<div class="metro-card mb-6">
-    <div class="p-6">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div class="flex flex-col sm:flex-row gap-4">
-                <div class="flex-1">
-                    <input type="text" 
-                           placeholder="Rechercher un lieu de vote..." 
-                           class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200">
-                </div>
-                <div class="flex gap-2">
-                    <select class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200">
-                        <option value="">Tous les statuts</option>
-                        <option value="active">Actif</option>
-                        <option value="inactive">Inactif</option>
-                    </select>
-                    @if(auth()->user()->isAdmin())
-                    <select class="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200">
-                        <option value="">Toutes les régions</option>
-                        <!-- Options des régions -->
-                    </select>
-                    @endif
-                </div>
-            </div>
-            <div class="flex gap-2">
-                @if(auth()->user()->isAdmin())
-                <button class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-all duration-200">
-                    <i class="fas fa-filter mr-2"></i>Filtrer
-                </button>
-                <button class="px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition-all duration-200">
-                    <i class="fas fa-download mr-2"></i>Exporter
-                </button>
-                @else
-                <button class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-all duration-200">
-                    <i class="fas fa-search mr-2"></i>Rechercher
-                </button>
-                @endif
-            </div>
-        </div>
-    </div>
-</div>
 
 <!-- Filtres détaillés (pour les admins uniquement) -->
 @if(auth()->user()->isAdmin())
@@ -225,9 +200,44 @@
     </div>
 @endif
     
+    <!-- Zone de recherche -->
+    <div class="p-4 sm:p-6 bg-gray-50 border-b border-gray-200">
+        <div class="flex flex-col sm:flex-row gap-4">
+            <!-- Recherche textuelle -->
+            <div class="flex-1">
+                <div class="relative">
+                    <input type="text" 
+                           name="search" 
+                           id="searchInput"
+                           value="{{ request('search') }}"
+                           placeholder="Rechercher un lieu de vote..."
+                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fas fa-search text-gray-400"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Boutons d'action -->
+            <div class="flex gap-2">
+                <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                    <i class="fas fa-search mr-2"></i>Rechercher
+                </button>
+                @if(request()->hasAny(['search', 'commune_id', 'sous_prefecture_id', 'status']))
+                <a href="{{ route('elections.voting-places', $election) }}" class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                    <i class="fas fa-times mr-2"></i>Effacer
+                </a>
+                @endif
+            </div>
+        </div>
+    </div>
+
     <div class="p-6">
-        <form method="GET" action="{{ route('elections.voting-places', $election) }}" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form method="GET" action="{{ route('elections.voting-places', $election) }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <!-- Champs cachés pour préserver les paramètres -->
+            @if(request('search'))
+                <input type="hidden" name="search" value="{{ request('search') }}">
+            @endif
             @if(request('voting_place_id'))
                 <input type="hidden" name="voting_place_id" value="{{ request('voting_place_id') }}">
             @endif
@@ -321,15 +331,15 @@
     @if($votingPlaces->count() > 0)
     <div class="divide-y divide-gray-200">
         @foreach($votingPlaces as $place)
-        <div class="p-6 hover:bg-gray-50 transition-colors duration-200">
-            <div class="flex items-start justify-between">
+        <div class="p-4 sm:p-6 hover:bg-gray-50 transition-colors duration-200">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                 <div class="flex items-start">
-                    <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center mr-4">
-                        <i class="fas fa-map-marker-alt text-red-600"></i>
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-red-100 rounded-xl flex items-center justify-center mr-3 sm:mr-4 flex-shrink-0">
+                        <i class="fas fa-map-marker-alt text-red-600 text-sm sm:text-base"></i>
                     </div>
-                    <div class="flex-1">
-                        <h4 class="text-lg font-semibold text-gray-900 mb-2">{{ $place->name }}</h4>
-                        <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600 mb-3">
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-base sm:text-lg font-semibold text-gray-900 mb-2 break-words">{{ $place->name }}</h4>
+                        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-4 text-sm text-gray-600 mb-3">
                             <span class="flex items-center">
                                 <i class="fas fa-map-marker-alt mr-2"></i>
                                 {{ $place->address }}
@@ -358,16 +368,18 @@
                         @endif
                     </div>
                 </div>
-                <div class="flex items-center gap-3">
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium {{ $place->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
-                        <i class="fas fa-circle mr-2 text-xs"></i>
-                        {{ $place->is_active ? 'Actif' : 'Inactif' }}
-                    </span>
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
-                        <i class="fas fa-vote-yea mr-2 text-xs"></i>
-                        {{ $place->votingOffices->where('is_active', true)->count() }} bureau{{ $place->votingOffices->where('is_active', true)->count() > 1 ? 'x' : '' }}
-                    </span>
-                    <div class="flex gap-2">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div class="flex flex-wrap gap-2">
+                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium {{ $place->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                            <i class="fas fa-circle mr-1 text-xs"></i>
+                            {{ $place->is_active ? 'Actif' : 'Inactif' }}
+                        </span>
+                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            <i class="fas fa-vote-yea mr-1 text-xs"></i>
+                            {{ $place->votingOffices->where('is_active', true)->count() }} bureau{{ $place->votingOffices->where('is_active', true)->count() > 1 ? 'x' : '' }}
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
                         @php
                             $hasResults = $place->votingOffices->flatMap->votingResults->count() > 0;
                         @endphp
@@ -383,12 +395,14 @@
                            title="Voir les bureaux de vote">
                             <i class="fas fa-vote-yea"></i>
                         </a>
-                        @if(auth()->user()->isAdmin())
+                        @if(auth()->user()->canEditVotingPlaces($election))
                             <button onclick="editVotingPlace({{ $place->id }})" 
                                     class="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors duration-200"
                                     title="Modifier le lieu">
                                 <i class="fas fa-edit"></i>
                             </button>
+                        @endif
+                        @if(auth()->user()->canDeleteVotingPlaces($election))
                             <button onclick="deleteVotingPlace({{ $place->id }})" 
                                     class="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors duration-200"
                                     title="Supprimer le lieu">
@@ -402,9 +416,24 @@
         @endforeach
     </div>
     
-    <!-- Pagination -->
-    <div class="px-6 py-4 border-t border-gray-200">
-        {{ $votingPlaces->links() }}
+    <!-- Pagination Responsive -->
+    <div class="px-4 sm:px-6 py-4 border-t border-gray-200 bg-white">
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+            <!-- Info de pagination -->
+            <div class="text-sm text-gray-700 order-2 sm:order-1 text-center sm:text-left">
+                Affichage de {{ $votingPlaces->firstItem() ?? 0 }} à {{ $votingPlaces->lastItem() ?? 0 }} 
+                sur {{ $votingPlaces->total() }} résultats
+            </div>
+            
+            <!-- Pagination avec overflow -->
+            <div class="order-1 sm:order-2 w-full sm:w-auto">
+                <div class="overflow-x-auto">
+                    <div class="min-w-max">
+                        {{ $votingPlaces->links('pagination::tailwind') }}
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     @else
     <div class="p-12 text-center">
@@ -772,5 +801,32 @@ async function deleteVotingPlace(id) {
         }
     }
 }
+
+// Recherche en temps réel
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    let searchTimeout;
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            
+            // Délai de 500ms pour éviter trop de requêtes
+            searchTimeout = setTimeout(function() {
+                const searchValue = searchInput.value;
+                const currentUrl = new URL(window.location);
+                
+                if (searchValue.trim() === '') {
+                    currentUrl.searchParams.delete('search');
+                } else {
+                    currentUrl.searchParams.set('search', searchValue);
+                }
+                
+                // Rediriger vers la nouvelle URL
+                window.location.href = currentUrl.toString();
+            }, 500);
+        });
+    }
+});
 </script>
 @endsection

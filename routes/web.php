@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ElectionController;
 use App\Http\Controllers\HierarchyController;
@@ -13,6 +14,8 @@ use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\TrendRequestController;
 use App\Http\Controllers\TrendRecordController;
 use App\Http\Controllers\TrendNotificationController;
+use App\Http\Controllers\SessionController;
+use App\Http\Controllers\ReportController;
 
 // Route de test
 Route::get('/test', [TestController::class, 'index']);
@@ -33,6 +36,19 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('register');
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Routes de gestion de session
+Route::middleware(['auth'])->group(function () {
+    Route::get('/api/check-session', [SessionController::class, 'checkSession'])->name('session.check');
+    Route::post('/api/refresh-session', [SessionController::class, 'refreshSession'])->name('session.refresh');
+    Route::post('/api/keep-alive', [SessionController::class, 'keepAlive'])->name('session.keep-alive');
+});
+
+// Routes pour le changement de mot de passe
+Route::middleware(['auth'])->group(function () {
+    Route::get('/password/change', [App\Http\Controllers\PasswordController::class, 'showChangeForm'])->name('password.change');
+    Route::post('/password/change', [App\Http\Controllers\PasswordController::class, 'update'])->name('password.update');
+});
 
 // Routes API pour les sélections en cascade
 Route::get('/api/departments', [AuthController::class, 'getDepartments']);
@@ -64,7 +80,7 @@ Route::middleware(['auth'])->group(function () {
 
     // API pour les élections (admin seulement)
     Route::post('/api/elections', [ElectionController::class, 'store'])->middleware('permission:create_entities');
-    Route::put('/api/elections/{election}', [ElectionController::class, 'update'])->middleware('permission:edit_entities');
+    Route::put('/api/elections/{election}', [ElectionController::class, 'update'])->name('api.elections.update')->middleware('permission:edit_entities');
     Route::delete('/api/elections/{election}', [ElectionController::class, 'destroy'])->middleware('permission:delete_entities');
 
     // API pour les lieux de vote (admin seulement)
@@ -92,9 +108,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     
     // Route Dashboard V2
-    Route::get('/dashboard-v2', function () {
-        return view('dashboard-v2');
-    })->name('dashboard.v2');
+    Route::get('/dashboard-v2', [DashboardController::class, 'dashboardV2'])->name('dashboard.v2');
 
     // Routes pour les élections
     Route::resource('elections', ElectionController::class)->middleware('permission:admin_only');
@@ -106,6 +120,16 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/elections/{election}/voting-places', [ElectionController::class, 'votingPlaces'])->name('elections.voting-places')->middleware('permission:view_assigned');
     Route::get('/elections/{election}/voting-offices', [ElectionController::class, 'votingOffices'])->name('elections.voting-offices')->middleware('permission:view_assigned');
     Route::get('/elections/{election}/candidates', [ElectionController::class, 'candidates'])->name('elections.candidates')->middleware('permission:view_assigned');
+    
+    // API pour les candidats (accessible aux utilisateurs authentifiés)
+    Route::get('/elections/{election}/candidates/api', [ElectionController::class, 'candidatesApi'])->name('elections.candidates.api');
+    
+    // Routes de gestion des élections (admin seulement)
+    Route::get('/elections/create', [ElectionController::class, 'create'])->name('elections.create')->middleware('permission:create_entities');
+    Route::post('/elections', [ElectionController::class, 'store'])->name('elections.store')->middleware('permission:create_entities');
+    Route::get('/elections/{election}/edit', [ElectionController::class, 'edit'])->name('elections.edit')->middleware('permission:edit_entities');
+    Route::put('/elections/{election}', [ElectionController::class, 'update'])->name('elections.update')->middleware('permission:edit_entities');
+    Route::delete('/elections/{election}', [ElectionController::class, 'destroy'])->name('elections.destroy')->middleware('permission:delete_entities');
     
     // Routes de création (admin seulement)
     Route::get('/elections/{election}/voting-places/create', [ElectionController::class, 'createVotingPlace'])->name('elections.voting-places.create')->middleware('permission:create_entities');
@@ -124,9 +148,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/elections/{election}/candidates/{candidate}', [ElectionController::class, 'updateCandidate'])->name('elections.candidates.update')->middleware('permission:edit_entities');
     Route::delete('/elections/{election}/candidates/{candidate}', [ElectionController::class, 'destroyCandidate'])->name('elections.candidates.destroy')->middleware('permission:delete_entities');
     
-    // Routes pour les résultats (superviseurs peuvent gérer)
-    Route::get('/elections/{election}/results', [ElectionController::class, 'results'])->name('elections.results')->middleware('permission:view_assigned');
-    Route::get('/elections/{election}/voting-places/{votingPlace}/results', [ElectionController::class, 'votingPlaceResults'])->name('elections.voting-place-results')->middleware('permission:manage_results');
+    // Routes pour les résultats supprimées - voir section VotingResultController
 
     // Routes pour les pages d'erreur
     Route::get('/404', [App\Http\Controllers\ErrorController::class, 'notFound'])->name('errors.404');
@@ -141,24 +163,28 @@ Route::middleware(['auth'])->group(function () {
         
         // Régions
         Route::get('/regions', [HierarchyController::class, 'regions'])->name('regions');
+        Route::get('/regions/{region}/edit', [HierarchyController::class, 'editRegion'])->name('regions.edit');
         Route::post('/regions', [HierarchyController::class, 'storeRegion'])->name('regions.store');
         Route::put('/regions/{region}', [HierarchyController::class, 'updateRegion'])->name('regions.update');
         Route::delete('/regions/{region}', [HierarchyController::class, 'destroyRegion'])->name('regions.destroy');
         
         // Départements
         Route::get('/departments', [HierarchyController::class, 'departments'])->name('departments');
+        Route::get('/departments/{department}/edit', [HierarchyController::class, 'editDepartment'])->name('departments.edit');
         Route::post('/departments', [HierarchyController::class, 'storeDepartment'])->name('departments.store');
         Route::put('/departments/{department}', [HierarchyController::class, 'updateDepartment'])->name('departments.update');
         Route::delete('/departments/{department}', [HierarchyController::class, 'destroyDepartment'])->name('departments.destroy');
         
         // Communes
         Route::get('/communes', [HierarchyController::class, 'communes'])->name('communes');
+        Route::get('/communes/{commune}/edit', [HierarchyController::class, 'editCommune'])->name('communes.edit');
         Route::post('/communes', [HierarchyController::class, 'storeCommune'])->name('communes.store');
         Route::put('/communes/{commune}', [HierarchyController::class, 'updateCommune'])->name('communes.update');
         Route::delete('/communes/{commune}', [HierarchyController::class, 'destroyCommune'])->name('communes.destroy');
         
         // Sous-préfectures
         Route::get('/sous-prefectures', [HierarchyController::class, 'sousPrefectures'])->name('sous-prefectures');
+        Route::get('/sous-prefectures/{sousPrefecture}/edit', [HierarchyController::class, 'editSousPrefecture'])->name('sous-prefectures.edit');
         Route::post('/sous-prefectures', [HierarchyController::class, 'storeSousPrefecture'])->name('sous-prefectures.store');
         Route::put('/sous-prefectures/{sousPrefecture}', [HierarchyController::class, 'updateSousPrefecture'])->name('sous-prefectures.update');
         Route::delete('/sous-prefectures/{sousPrefecture}', [HierarchyController::class, 'destroySousPrefecture'])->name('sous-prefectures.destroy');
@@ -182,10 +208,16 @@ Route::middleware(['auth'])->group(function () {
         // Gestion des lieux de vote pour communes
         Route::get('/communes/{commune}/voting-places/create', [HierarchyController::class, 'createVotingPlaceForCommune'])->name('communes.voting-places.create');
         Route::post('/communes/{commune}/voting-places', [HierarchyController::class, 'storeVotingPlaceForCommune'])->name('communes.voting-places.store');
+        Route::get('/communes/{commune}/voting-places/{votingPlace}/edit', [HierarchyController::class, 'editVotingPlaceFromCommune'])->name('communes.voting-places.edit');
+        Route::put('/communes/{commune}/voting-places/{votingPlace}', [HierarchyController::class, 'updateVotingPlaceFromCommune'])->name('communes.voting-places.update');
+        Route::delete('/communes/{commune}/voting-places/{votingPlace}', [HierarchyController::class, 'destroyVotingPlaceFromCommune'])->name('communes.voting-places.destroy');
         
         // Gestion des lieux de vote pour sous-prefectures
         Route::get('/sous-prefectures/{sousPrefecture}/voting-places/create', [HierarchyController::class, 'createVotingPlaceForSousPrefecture'])->name('sous-prefectures.voting-places.create');
         Route::post('/sous-prefectures/{sousPrefecture}/voting-places', [HierarchyController::class, 'storeVotingPlaceForSousPrefecture'])->name('sous-prefectures.voting-places.store');
+        Route::get('/sous-prefectures/{sousPrefecture}/voting-places/{votingPlace}/edit', [HierarchyController::class, 'editVotingPlaceFromSousPrefecture'])->name('sous-prefectures.voting-places.edit');
+        Route::put('/sous-prefectures/{sousPrefecture}/voting-places/{votingPlace}', [HierarchyController::class, 'updateVotingPlaceFromSousPrefecture'])->name('sous-prefectures.voting-places.update');
+        Route::delete('/sous-prefectures/{sousPrefecture}/voting-places/{votingPlace}', [HierarchyController::class, 'destroyVotingPlaceFromSousPrefecture'])->name('sous-prefectures.voting-places.destroy');
         
         // Détails des sous-prefectures
         Route::get('/sous-prefectures/{sousPrefecture}/details', [HierarchyController::class, 'showSousPrefectureDetails'])->name('sous-prefectures.details');
@@ -211,8 +243,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/elections/{election}/results', [VotingResultController::class, 'index'])->name('elections.results')->middleware('permission:view_assigned');
     Route::get('/elections/{election}/voting-places/{votingPlace}/results', [VotingResultController::class, 'showVotingPlaceResults'])->name('elections.voting-place-results')->middleware('permission:manage_results');
     Route::get('/elections/{election}/voting-offices/{votingOffice}/results', [VotingResultController::class, 'showOfficeResults'])->name('elections.office-results')->middleware('permission:manage_results');
-    Route::get('/elections/{election}/voting-offices/{votingOffice}/results/create', [VotingResultController::class, 'createOfficeResults'])->name('elections.create-office-results')->middleware('permission:manage_results');
-    Route::post('/elections/{election}/voting-offices/{votingOffice}/results', [VotingResultController::class, 'storeOfficeResults'])->name('elections.store-office-results')->middleware('permission:manage_results');
+    // Routes pour la saisie des résultats (avec contrôle d'accès)
+    Route::get('/elections/{election}/voting-offices/{votingOffice}/results/create', [VotingResultController::class, 'createOfficeResults'])->name('elections.create-office-results')->middleware(['permission:manage_results', 'results.entry.enabled']);
+    Route::post('/elections/{election}/voting-offices/{votingOffice}/results', [VotingResultController::class, 'storeOfficeResults'])->name('elections.store-office-results')->middleware(['permission:manage_results', 'results.entry.enabled']);
     Route::delete('/elections/{election}/voting-offices/{votingOffice}/results/reset', [VotingResultController::class, 'resetOfficeResults'])->name('elections.reset-office-results')->middleware('permission:manage_results');
     Route::get('/elections/{election}/results/export/pdf', [VotingResultController::class, 'exportPdf'])->name('elections.results.export-pdf')->middleware('permission:view_assigned');
     Route::get('/elections/{election}/results/export/excel', [VotingResultController::class, 'exportExcel'])->name('elections.results.export-excel')->middleware('permission:view_assigned');
@@ -222,20 +255,69 @@ Route::middleware(['auth'])->group(function () {
 
         // Routes pour les analytics et rapports
         Route::prefix('analytics')->name('analytics.')->group(function () {
-            // Page de sélection d'élection
-            Route::get('/', [AnalyticsController::class, 'selectElection'])->name('select');
-            
-            // Routes avec election_id
+            // Page principale du dashboard
             Route::get('/dashboard/{election}', [AnalyticsController::class, 'dashboard'])->name('dashboard');
-            Route::get('/regional/{election}', [AnalyticsController::class, 'regionalReports'])->name('regional');
-            Route::get('/comparison/{election}', [AnalyticsController::class, 'electionComparison'])->name('comparison');
-            Route::get('/predictions/{election}', [AnalyticsController::class, 'predictions'])->name('predictions');
             
-            // API pour les données en temps réel
-            Route::get('/api/realtime/{election}', [AnalyticsController::class, 'realtimeData'])->name('realtime');
+            // API pour récupérer les données du dashboard (auto-refresh)
+            Route::get('/api/data/{election}', [AnalyticsController::class, 'getDashboardData'])->name('api.data');
+        });
+
+        // Routes pour la génération de rapports
+        Route::prefix('reports')->name('reports.')->group(function () {
+            // Page principale de génération de rapports
+            Route::get('/{election}', [ReportController::class, 'index'])->name('index');
             
-            // API pour l'export des rapports
-            Route::get('/api/export/{election}', [AnalyticsController::class, 'exportReport'])->name('export');
+            // Générer un rapport
+            Route::post('/generate/{election}', [ReportController::class, 'generate'])->name('generate');
+            
+            // Télécharger un rapport
+            Route::get('/download/{report}', [ReportController::class, 'download'])->name('download');
+            
+            // Supprimer un rapport
+            Route::delete('/{report}', [ReportController::class, 'destroy'])->name('destroy');
+            
+            // API pour l'historique des rapports
+            Route::get('/history/{election}', [ReportController::class, 'history'])->name('history');
+            
+            // API pour les données de filtres
+            Route::get('/filters/{election}', [ReportController::class, 'getFilterData'])->name('filters');
+        });
+
+        // API pour les filtres dynamiques
+        Route::prefix('api')->middleware('auth')->group(function () {
+            Route::get('/departments', function(Request $request) {
+                try {
+                    $regionIds = explode(',', $request->get('region_ids', ''));
+                    $regionIds = array_filter($regionIds);
+                    
+                    if (empty($regionIds)) {
+                        return response()->json([]);
+                    }
+                    
+                    $departments = \App\Models\Department::whereIn('region_id', $regionIds)->get();
+                    return response()->json($departments);
+                } catch (\Exception $e) {
+                    \Log::error('Erreur API departments: ' . $e->getMessage());
+                    return response()->json(['error' => 'Erreur serveur'], 500);
+                }
+            });
+            
+            Route::get('/communes', function(Request $request) {
+                try {
+                    $departmentIds = explode(',', $request->get('department_ids', ''));
+                    $departmentIds = array_filter($departmentIds);
+                    
+                    if (empty($departmentIds)) {
+                        return response()->json([]);
+                    }
+                    
+                    $communes = \App\Models\Commune::whereIn('department_id', $departmentIds)->get();
+                    return response()->json($communes);
+                } catch (\Exception $e) {
+                    \Log::error('Erreur API communes: ' . $e->getMessage());
+                    return response()->json(['error' => 'Erreur serveur'], 500);
+                }
+            });
         });
 
         // Routes pour la gestion des rôles (admin seulement)
@@ -280,6 +362,14 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/history', [App\Http\Controllers\CountingController::class, 'history'])->name('history');
     });
 
+    // Routes pour le contrôle d'accès aux résultats (Admin uniquement)
+    Route::prefix('results-access')->name('results-access.')->middleware('permission:admin_only')->group(function () {
+        Route::post('/enable/{election}', [App\Http\Controllers\ResultsAccessController::class, 'enable'])->name('enable');
+        Route::post('/disable/{election}', [App\Http\Controllers\ResultsAccessController::class, 'disable'])->name('disable');
+        Route::post('/toggle/{election}', [App\Http\Controllers\ResultsAccessController::class, 'toggle'])->name('toggle');
+        Route::get('/status/{election}', [App\Http\Controllers\ResultsAccessController::class, 'status'])->name('status');
+    });
+
     // Routes pour le monitoring temps réel (Admin uniquement)
     Route::prefix('realtime')->name('realtime.')->middleware('permission:admin_only')->group(function () {
         Route::get('/', [App\Http\Controllers\RealtimeController::class, 'index'])->name('index');
@@ -303,5 +393,5 @@ Route::prefix('api')->group(function () {
     Route::get('/sous-prefectures/{departmentId}', [App\Http\Controllers\UserManagementController::class, 'getSousPrefecturesByDepartment'])->name('api.sous-prefectures');
     Route::get('/voting-places/{parentId}/{parentType}', [App\Http\Controllers\UserManagementController::class, 'getVotingPlacesByParent'])->name('api.voting-places');
     Route::get('/voting-places-by-department/{departmentId}/{parentType}', [App\Http\Controllers\UserManagementController::class, 'getVotingPlacesByDepartment'])->name('api.voting-places-by-department');
-    Route::get('/voting-offices/{votingPlaceId}', [App\Http\Controllers\UserManagementController::class, 'getVotingOfficesByVotingPlace'])->name('api.voting-offices');
+    Route::get('/voting-offices-by-place/{votingPlaceId}', [App\Http\Controllers\UserManagementController::class, 'getVotingOfficesByVotingPlace'])->name('api.voting-offices-by-place');
 });

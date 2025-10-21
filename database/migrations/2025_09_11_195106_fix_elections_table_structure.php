@@ -58,18 +58,12 @@ return new class extends Migration
                 });
             }
             
-            // Mettre à jour le statut si nécessaire
-            if (Schema::hasColumn('elections', 'status')) {
-                // Vérifier si la colonne status a les bonnes valeurs
-                $statusColumn = DB::select("SHOW COLUMNS FROM elections LIKE 'status'");
-                if (!empty($statusColumn) && strpos($statusColumn[0]->Type, 'archived') === false) {
-                    Schema::table('elections', function (Blueprint $table) {
-                        $table->dropColumn('status');
-                    });
-                    Schema::table('elections', function (Blueprint $table) {
-                        $table->enum('status', ['draft', 'active', 'completed', 'archived'])->default('draft')->after('end_date');
-                    });
-                }
+            // Colonne status: rendre la migration compatible SQLite/MySQL sans requêtes SHOW
+            if (!Schema::hasColumn('elections', 'status')) {
+                Schema::table('elections', function (Blueprint $table) {
+                    // enum est accepté par Laravel; sur SQLite il sera mappé en TEXT
+                    $table->enum('status', ['draft', 'active', 'completed', 'archived'])->default('draft')->after('end_date');
+                });
             }
         }
     }

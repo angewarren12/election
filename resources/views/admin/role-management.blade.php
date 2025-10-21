@@ -118,7 +118,7 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                 <div class="flex space-x-2">
-                                    <a href="{{ route('admin.user-details', $user) }}" 
+                                    <a href="{{ route('admin.users.show', $user) }}" 
                                        class="text-indigo-600 hover:text-indigo-900">
                                         <i class="fas fa-eye"></i>
                                     </a>

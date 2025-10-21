@@ -2,10 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use App\Models\Candidate;
-use App\Models\Election;
+use Illuminate\Support\Facades\DB;
 
 class CandidateSeeder extends Seeder
 {
@@ -14,80 +12,118 @@ class CandidateSeeder extends Seeder
      */
     public function run(): void
     {
-        // Trouver l'élection avec l'ID 4
-        $election = Election::find(4);
-        
-        if (!$election) {
-            $this->command->error('Élection avec ID 4 non trouvée');
-            return;
-        }
-
-        $this->command->info('Création des candidats pour l\'élection: ' . $election->name);
+        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        DB::table('candidates')->truncate();
+        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
         $candidates = [
             [
-                'first_name' => 'Jean',
-                'last_name' => 'Kouassi',
-                'nickname' => 'JK',
+                'id' => 1,
+                'first_name' => 'Alassane',
+                'last_name' => 'OUATARRA',
+                'nickname' => null,
                 'gender' => 'male',
-                'birth_date' => '1975-03-15',
-                'political_party' => 'PDCI',
-                'phone' => '077123456',
-                'email' => 'jean.kouassi@example.com',
-                'address' => 'Abidjan, Côte d\'Ivoire',
-                'biography' => 'Ancien ministre, expérience de 20 ans en politique',
-                'election_id' => $election->id,
-                'is_active' => true
-            ],
-            [
-                'first_name' => 'Marie',
-                'last_name' => 'Traoré',
-                'nickname' => 'MT',
-                'gender' => 'female',
-                'birth_date' => '1980-07-22',
-                'political_party' => 'FPI',
-                'phone' => '077234567',
-                'email' => 'marie.traore@example.com',
-                'address' => 'Yamoussoukro, Côte d\'Ivoire',
-                'biography' => 'Avocate, défenseure des droits de l\'homme',
-                'election_id' => $election->id,
-                'is_active' => true
-            ],
-            [
-                'first_name' => 'Paul',
-                'last_name' => 'Bamba',
-                'nickname' => 'PB',
-                'gender' => 'male',
-                'birth_date' => '1972-11-08',
-                'political_party' => null, // Indépendant
-                'phone' => '077345678',
-                'email' => 'paul.bamba@example.com',
-                'address' => 'Bouaké, Côte d\'Ivoire',
-                'biography' => 'Entrepreneur, candidat indépendant',
-                'election_id' => $election->id,
-                'is_active' => true
-            ],
-            [
-                'first_name' => 'Fatou',
-                'last_name' => 'Diabaté',
-                'nickname' => 'FD',
-                'gender' => 'female',
-                'birth_date' => '1985-05-12',
+                'birth_date' => null,
                 'political_party' => 'RHDP',
-                'phone' => '077456789',
-                'email' => 'fatou.diabate@example.com',
-                'address' => 'San-Pédro, Côte d\'Ivoire',
-                'biography' => 'Ingénieure, spécialiste en développement durable',
-                'election_id' => $election->id,
-                'is_active' => true
-            ]
+                'phone' => null,
+                'email' => null,
+                'address' => null,
+                'party_logo' => null,
+                'photo' => '1760890476_Le-president-de-la-Republique-Alassane-Ouattara.jpg',
+                'biography' => null,
+                'election_id' => 1,
+                'voting_office_id' => null,
+                'candidate_number' => null,
+                'is_active' => 1,
+                'created_at' => '2025-10-11 12:59:51',
+                'updated_at' => '2025-10-19 14:14:36'
+            ],
+            [
+                'id' => 2,
+                'first_name' => 'Simone épouse GBAGBO',
+                'last_name' => 'EHIVET',
+                'nickname' => null,
+                'gender' => 'female',
+                'birth_date' => null,
+                'political_party' => 'MGC',
+                'phone' => null,
+                'email' => null,
+                'address' => null,
+                'party_logo' => null,
+                'photo' => '1760188389_WhatsApp Image 2025-10-11 à 13.05.05_f381d9ba.jpg',
+                'biography' => null,
+                'election_id' => 1,
+                'voting_office_id' => null,
+                'candidate_number' => null,
+                'is_active' => 1,
+                'created_at' => '2025-10-11 13:13:09',
+                'updated_at' => '2025-10-11 13:13:09'
+            ],
+            [
+                'id' => 3,
+                'first_name' => 'Adjoua Henriette',
+                'last_name' => 'LAGOU',
+                'nickname' => null,
+                'gender' => 'female',
+                'birth_date' => null,
+                'political_party' => 'GP-PAIX',
+                'phone' => null,
+                'email' => null,
+                'address' => null,
+                'party_logo' => null,
+                'photo' => '1760188430_WhatsApp Image 2025-10-11 à 13.05.25_5cee1491.jpg',
+                'biography' => null,
+                'election_id' => 1,
+                'voting_office_id' => null,
+                'candidate_number' => null,
+                'is_active' => 1,
+                'created_at' => '2025-10-11 13:13:50',
+                'updated_at' => '2025-10-11 13:13:50'
+            ],
+            [
+                'id' => 4,
+                'first_name' => 'Jean-Louis Eugene',
+                'last_name' => 'BILLON',
+                'nickname' => null,
+                'gender' => 'male',
+                'birth_date' => null,
+                'political_party' => 'CODE',
+                'phone' => null,
+                'email' => null,
+                'address' => null,
+                'party_logo' => null,
+                'photo' => '1760188482_WhatsApp Image 2025-10-11 à 13.04.47_e510f0a9.jpg',
+                'biography' => null,
+                'election_id' => 1,
+                'voting_office_id' => null,
+                'candidate_number' => null,
+                'is_active' => 1,
+                'created_at' => '2025-10-11 13:14:42',
+                'updated_at' => '2025-10-11 13:14:42'
+            ],
+            [
+                'id' => 5,
+                'first_name' => 'Senin Ahoua Jacob',
+                'last_name' => 'DON-MELO',
+                'nickname' => null,
+                'gender' => 'male',
+                'birth_date' => null,
+                'political_party' => 'INDEPENDANT',
+                'phone' => null,
+                'email' => null,
+                'address' => null,
+                'party_logo' => null,
+                'photo' => '1760188533_WhatsApp Image 2025-10-11 à 13.04.26_930fd0c7.jpg',
+                'biography' => null,
+                'election_id' => 1,
+                'voting_office_id' => null,
+                'candidate_number' => null,
+                'is_active' => 1,
+                'created_at' => '2025-10-11 13:15:33',
+                'updated_at' => '2025-10-11 13:15:33'
+            ],
         ];
 
-        foreach ($candidates as $candidateData) {
-            $candidate = Candidate::create($candidateData);
-            $this->command->info('Candidat créé: ' . $candidate->first_name . ' ' . $candidate->last_name);
-        }
-
-        $this->command->info('Candidats créés avec succès !');
+        DB::table('candidates')->insert($candidates);
     }
 }

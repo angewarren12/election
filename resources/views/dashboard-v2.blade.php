@@ -1,126 +1,240 @@
 @extends('layouts.dashboard-v2')
 
 @section('title', 'Dashboard V2 - Election CI')
-@section('page-title', 'Dashboard V2')
 
 @section('content')
-<div class="p-6">
-    
-    <!-- Modal de notification temps réel pour les tendances (Superviseurs uniquement) -->
-    @if(!auth()->user()->isAdmin())
-    <div id="trendNotificationModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 hidden">
-        <div class="relative top-20 mx-auto p-5 border-2 border-red-500 w-96 shadow-2xl rounded-lg bg-white animate-pulse">
-            <div class="mt-3 text-center">
-                <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-4 animate-bounce">
-                    <i class="fas fa-bell text-red-600 text-2xl"></i>
+<div class="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <!-- En-tête -->
+        <div class="mb-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center">
+                        <i class="fas fa-tachometer-alt text-blue-600 mr-3"></i>
+                        Dashboard Élections
+                    </h1>
+                    <p class="text-gray-600 mt-2">Vue d'ensemble du système de gestion électorale</p>
                 </div>
-                <h3 class="text-xl font-bold text-gray-900 mb-2" id="notificationTitle">
-                    Nouvelle Demande de Tendances
-                </h3>
-                <div class="mt-2 px-7 py-3">
-                    <p class="text-sm text-gray-600 mb-4 whitespace-pre-line" id="notificationMessage">
-                        Vous avez reçu une nouvelle demande de tendances d'affluence.
-                    </p>
-                    <div class="flex items-center justify-center space-x-4">
-                        <button id="acceptNotification" 
-                                class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition-colors duration-200 flex items-center gap-2 font-semibold shadow-lg">
-                            <i class="fas fa-check"></i>
-                            Enregistrer les Tendances
-                        </button>
-                        <button id="dismissNotification" 
-                                class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors duration-200">
-                            Plus tard
-                        </button>
-                    </div>
+                <div class="mt-4 sm:mt-0 flex flex-wrap gap-2 sm:gap-3">
+                    @if(auth()->user()->isAdmin())
+                    <a href="{{ route('elections.index') }}" 
+                       class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                        <i class="fas fa-plus mr-2"></i>Nouvelle Élection
+                    </a>
+                    @endif
+                    <a href="{{ route('realtime.index') }}" 
+                       class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                        <i class="fas fa-chart-line mr-2"></i>Monitoring
+                    </a>
                 </div>
             </div>
         </div>
-    </div>
-    @endif
 
-    <!-- Main Content -->
-    <div class="max-w-7xl mx-auto">
-        
-        <!-- Welcome Section with User Context -->
-        @include('components.user-context-banner')
+        <!-- Contrôle d'accès aux résultats (Admin uniquement) -->
+        @if(auth()->user()->isAdmin())
+        <div class="mb-8">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-6">
+                    <h2 class="text-xl font-bold text-white flex items-center">
+                        <i class="fas fa-shield-alt mr-3"></i>
+                        Contrôle d'Accès aux Résultats
+                    </h2>
+                    <p class="text-purple-100 mt-2">Activez ou désactivez la saisie des résultats pour tous les utilisateurs</p>
+                </div>
+                
+                <div class="p-6">
+                    @php
+                        $activeElection = \App\Models\Election::where('is_active', true)->first();
+                    @endphp
+                    
+                    @if($activeElection)
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900">{{ $activeElection->name }}</h3>
+                                <div class="flex items-center gap-4 mt-2">
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium {{ $activeElection->isResultsEntryEnabled() ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                                        <i class="fas fa-circle mr-2 text-xs"></i>
+                                        {{ $activeElection->isResultsEntryEnabled() ? 'Saisie Activée' : 'Saisie Désactivée' }}
+                                    </span>
+                                    
+                                    @if($activeElection->isResultsEntryEnabled() && $activeElection->results_entry_enabled_at)
+                                        <span class="text-sm text-gray-600">
+                                            Activé le {{ $activeElection->results_entry_enabled_at->format('d/m/Y à H:i') }}
+                                            @if($activeElection->resultsEntryEnabledBy)
+                                                par {{ $activeElection->resultsEntryEnabledBy->name }}
+                                            @endif
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-3">
+                                <button id="toggleResultsAccess" 
+                                        data-election-id="{{ $activeElection->id }}"
+                                        data-enabled="{{ $activeElection->isResultsEntryEnabled() ? 'true' : 'false' }}"
+                                        class="px-6 py-3 {{ $activeElection->isResultsEntryEnabled() ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700' }} text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                                    <i class="fas {{ $activeElection->isResultsEntryEnabled() ? 'fa-lock' : 'fa-unlock' }} mr-2"></i>
+                                    {{ $activeElection->isResultsEntryEnabled() ? 'Désactiver' : 'Activer' }} la Saisie
+                                </button>
+                                
+                                <button id="refreshResultsStatus" 
+                                        class="px-4 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
+                                    <i class="fas fa-sync-alt mr-2"></i>
+                                    Actualiser
+                                </button>
+                            </div>
+                        </div>
+                    @else
+                        <div class="text-center py-8">
+                            <i class="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-2">Aucune élection active</h3>
+                            <p class="text-gray-600">Il n'y a actuellement aucune élection active pour contrôler l'accès aux résultats.</p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+        @endif
 
-        <!-- Stats Grid -->
-        @php
-            $assignedElections = auth()->user()->getAssignedElections();
-            $election = $assignedElections->first();
-        @endphp
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <!-- Total Elections -->
-            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+        <!-- Statistiques principales -->
+        <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Élections</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ auth()->user()->getAssignedElections()->count() }}</p>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Total Élections</p>
+                        <p class="text-lg sm:text-2xl font-bold text-blue-600">{{ \App\Models\Election::count() }}</p>
                     </div>
-                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-blue-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-vote-yea text-blue-600"></i>
                     </div>
                 </div>
             </div>
 
-            <!-- Voting Places -->
-            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Lieux de Vote</p>
-                        <p class="text-2xl font-bold text-gray-900">
-                            @if(auth()->user()->isAdmin())
-                                {{ \App\Models\VotingPlace::count() }}
-                            @else
-                                {{ auth()->user()->getAssignedVotingPlaces($election->id ?? 1)->count() }}
-                            @endif
-                        </p>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Élections Actives</p>
+                        <p class="text-lg sm:text-2xl font-bold text-green-600">{{ \App\Models\Election::where('status', 'active')->count() }}</p>
                     </div>
-                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                        <i class="fas fa-building text-green-600"></i>
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-play-circle text-green-600"></i>
                     </div>
                 </div>
             </div>
 
-            <!-- Voting Offices -->
-            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Bureaux de Vote</p>
-                        <p class="text-2xl font-bold text-gray-900">
-                            @if(auth()->user()->isAdmin())
-                                {{ \App\Models\VotingOffice::count() }}
-                            @else
-                                {{ auth()->user()->getAssignedVotingOffices($election->id ?? 1)->count() }}
-                            @endif
-                        </p>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Lieux de Vote</p>
+                        <p class="text-lg sm:text-2xl font-bold text-purple-600">{{ \App\Models\VotingPlace::count() }}</p>
                     </div>
-                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                        <i class="fas fa-door-open text-purple-600"></i>
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-map-marker-alt text-purple-600"></i>
                     </div>
                 </div>
             </div>
 
-            <!-- Candidates -->
-            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Candidats</p>
-                        <p class="text-2xl font-bold text-gray-900">
-                            @if(auth()->user()->isAdmin())
-                                {{ \App\Models\Candidate::count() }}
-                            @else
-                                {{ \App\Models\Candidate::whereHas('election', function($q) use ($election) { $q->where('id', $election->id ?? 1); })->count() }}
-                            @endif
-                        </p>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Utilisateurs</p>
+                        <p class="text-lg sm:text-2xl font-bold text-orange-600">{{ \App\Models\User::count() }}</p>
                     </div>
-                    <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-orange-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-users text-orange-600"></i>
                     </div>
                 </div>
             </div>
         </div>
 
+        <!-- Actions rapides -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
+                <div class="flex items-center mb-4">
+                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-vote-yea text-blue-600"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900">Gestion des Élections</h3>
+                </div>
+                <p class="text-gray-600 text-sm mb-4">Créez et gérez les élections</p>
+                <a href="{{ route('elections.index') }}" 
+                   class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors duration-200">
+                    <i class="fas fa-arrow-right mr-2"></i>Accéder
+                </a>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
+                <div class="flex items-center mb-4">
+                    <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-chart-line text-green-600"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900">Monitoring Temps Réel</h3>
+                </div>
+                <p class="text-gray-600 text-sm mb-4">Surveillez les votes en temps réel</p>
+                <a href="{{ route('realtime.index') }}" 
+                   class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition-colors duration-200">
+                    <i class="fas fa-arrow-right mr-2"></i>Accéder
+                </a>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
+                <div class="flex items-center mb-4">
+                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-calculator text-purple-600"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900">Comptage des Votes</h3>
+                </div>
+                <p class="text-gray-600 text-sm mb-4">Comptez les votes par bureau</p>
+                <a href="{{ route('counting.index') }}" 
+                   class="inline-flex items-center px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium transition-colors duration-200">
+                    <i class="fas fa-arrow-right mr-2"></i>Accéder
+                </a>
+            </div>
+        </div>
+
+        <!-- Élections récentes -->
+        @if(\App\Models\Election::count() > 0)
+        <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                <i class="fas fa-history text-gray-600 mr-2"></i>
+                Élections Récentes
+            </h3>
+            <div class="space-y-3">
+                @forelse(\App\Models\Election::with('electionType')->latest()->take(3)->get() as $election)
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-vote-yea text-blue-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900">{{ $election->name }}</p>
+                            <p class="text-sm text-gray-500">{{ $election->electionType->name ?? 'Type non défini' }}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium
+                            @if($election->status === 'active') bg-green-100 text-green-800
+                            @elseif($election->status === 'completed') bg-blue-100 text-blue-800
+                            @else bg-gray-100 text-gray-800
+                            @endif">
+                            {{ ucfirst($election->status) }}
+                        </span>
+                        <a href="{{ route('elections.show', $election) }}" 
+                           class="text-blue-600 hover:text-blue-800 text-sm">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                </div>
+                @empty
+                <p class="text-gray-500 text-center py-4">Aucune élection trouvée</p>
+                @endforelse
+            </div>
+        </div>
+        @endif
+
+    </div>
+</div>
         <!-- Main Content Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             
@@ -495,6 +609,57 @@
     
     // Vérifier immédiatement au chargement
     checkForNewNotificationsV2();
+    @endif
+
+    // ===== CONTRÔLE D'ACCÈS AUX RÉSULTATS =====
+    @if(auth()->user()->isAdmin())
+    const toggleButton = document.getElementById('toggleResultsAccess');
+    const refreshButton = document.getElementById('refreshResultsStatus');
+    
+    if (toggleButton) {
+        toggleButton.addEventListener('click', function() {
+            const electionId = this.dataset.electionId;
+            const isEnabled = this.dataset.enabled === 'true';
+            
+            // Désactiver le bouton pendant la requête
+            this.disabled = true;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Chargement...';
+            
+            fetch(`/results-access/toggle/${electionId}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Recharger la page pour mettre à jour l'interface
+                    location.reload();
+                } else {
+                    alert('Erreur: ' + (data.message || 'Une erreur est survenue'));
+                    // Restaurer le bouton
+                    this.disabled = false;
+                    this.innerHTML = `<i class="fas ${isEnabled ? 'fa-lock' : 'fa-unlock'} mr-2"></i>${isEnabled ? 'Désactiver' : 'Activer'} la Saisie`;
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                alert('Erreur de communication avec le serveur');
+                // Restaurer le bouton
+                this.disabled = false;
+                this.innerHTML = `<i class="fas ${isEnabled ? 'fa-lock' : 'fa-unlock'} mr-2"></i>${isEnabled ? 'Désactiver' : 'Activer'} la Saisie`;
+            });
+        });
+    }
+    
+    if (refreshButton) {
+        refreshButton.addEventListener('click', function() {
+            location.reload();
+        });
+    }
     @endif
 })();
 </script>

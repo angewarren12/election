@@ -13,6 +13,7 @@ class Commune extends Model
         'name',
         'code',
         'department_id',
+        'sous_prefecture_id',
         'description',
         'is_active'
     ];
@@ -28,6 +29,15 @@ class Commune extends Model
     public function department()
     {
         return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * Get the sous-prefecture that owns the commune.
+     * HIÉRARCHIE ALTERNATIVE: Commune → Sous-Préfecture → Département → Région
+     */
+    public function sousPrefecture()
+    {
+        return $this->belongsTo(SousPrefecture::class);
     }
 
     /**

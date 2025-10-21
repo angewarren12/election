@@ -22,10 +22,12 @@
                        class="px-4 py-2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
                         <i class="fas fa-arrow-left mr-2"></i>Retour à l'élection
                     </a>
-                    <a href="{{ route('elections.candidates.create', $election) }}" 
-                       class="px-4 py-2 bg-white text-blue-600 hover:bg-blue-50 rounded-xl font-medium transition-all duration-200 flex items-center">
-                        <i class="fas fa-plus mr-2"></i>Nouveau candidat
-                    </a>
+                    @if(auth()->user()->canCreateCandidates($election))
+                        <a href="{{ route('elections.candidates.create', $election) }}" 
+                           class="px-4 py-2 bg-white text-blue-600 hover:bg-blue-50 rounded-xl font-medium transition-all duration-200 flex items-center">
+                            <i class="fas fa-plus mr-2"></i>Nouveau candidat
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -251,16 +253,20 @@
                                 <i class="fas fa-eye mr-1 group-hover:scale-110 transition-transform"></i>
                                 Voir
                             </button>
-                            <a href="{{ route('elections.candidates.edit', [$election, $candidate]) }}" 
-                               class="inline-flex items-center px-3 py-2 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 hover:text-indigo-700 transition-all duration-200 group">
-                                <i class="fas fa-edit mr-1 group-hover:scale-110 transition-transform"></i>
-                                Modifier
-                            </a>
-                            <button onclick="deleteCandidate({{ $candidate->id }})" 
-                                    class="inline-flex items-center px-3 py-2 text-xs font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 hover:text-red-700 transition-all duration-200 group">
-                                <i class="fas fa-trash mr-1 group-hover:scale-110 transition-transform"></i>
-                                Supprimer
-                            </button>
+                            @if(auth()->user()->canEditCandidates($election))
+                                <a href="{{ route('elections.candidates.edit', [$election, $candidate]) }}" 
+                                   class="inline-flex items-center px-3 py-2 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 hover:text-indigo-700 transition-all duration-200 group">
+                                    <i class="fas fa-edit mr-1 group-hover:scale-110 transition-transform"></i>
+                                    Modifier
+                                </a>
+                            @endif
+                            @if(auth()->user()->canDeleteCandidates($election))
+                                <button onclick="deleteCandidate({{ $candidate->id }})" 
+                                        class="inline-flex items-center px-3 py-2 text-xs font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 hover:text-red-700 transition-all duration-200 group">
+                                    <i class="fas fa-trash mr-1 group-hover:scale-110 transition-transform"></i>
+                                    Supprimer
+                                </button>
+                            @endif
                         </div>
                     </td>
                 </tr>
@@ -356,16 +362,20 @@
                                 <i class="fas fa-eye mr-1"></i>
                                 Voir
                             </button>
-                            <a href="{{ route('elections.candidates.edit', [$election, $candidate]) }}" 
-                               class="inline-flex items-center px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors">
-                                <i class="fas fa-edit mr-1"></i>
-                                Modifier
-                            </a>
-                            <button onclick="deleteCandidate({{ $candidate->id }})" 
-                                    class="inline-flex items-center px-3 py-1 text-xs font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
-                                <i class="fas fa-trash mr-1"></i>
-                                Supprimer
-                            </button>
+                            @if(auth()->user()->canEditCandidates($election))
+                                <a href="{{ route('elections.candidates.edit', [$election, $candidate]) }}" 
+                                   class="inline-flex items-center px-3 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors">
+                                    <i class="fas fa-edit mr-1"></i>
+                                    Modifier
+                                </a>
+                            @endif
+                            @if(auth()->user()->canDeleteCandidates($election))
+                                <button onclick="deleteCandidate({{ $candidate->id }})" 
+                                        class="inline-flex items-center px-3 py-1 text-xs font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
+                                    <i class="fas fa-trash mr-1"></i>
+                                    Supprimer
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -459,15 +469,19 @@
                             <i class="fas fa-eye mr-1"></i>
                             Voir
                         </button>
+                        @if(auth()->user()->canEditCandidates($election))
                         <a href="{{ route('elections.candidates.edit', [$election, $candidate]) }}" 
                            class="flex-1 inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors">
                             <i class="fas fa-edit mr-1"></i>
                             Modifier
                         </a>
+                        @endif
+                        @if(auth()->user()->canDeleteCandidates($election))
                         <button onclick="deleteCandidate({{ $candidate->id }})" 
                                 class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
                             <i class="fas fa-trash"></i>
                         </button>
+                        @endif
                     </div>
                 </div>
                 @endforeach
@@ -960,7 +974,12 @@ document.getElementById('candidateForm').addEventListener('submit', function(e) 
     const formData = new FormData(this);
     const candidateId = formData.get('candidate_id');
     const url = candidateId ? `/api/candidates/${candidateId}` : '/api/candidates';
-    const method = candidateId ? 'PUT' : 'POST';
+    
+    // Toujours utiliser POST pour permettre l'envoi de fichiers via FormData
+    // Pour les updates, on utilise le method spoofing Laravel avec _method=PUT
+    if (candidateId) {
+        formData.append('_method', 'PUT');
+    }
     
     // Afficher un indicateur de chargement
     const submitBtn = this.querySelector('button[type="submit"]');
@@ -972,7 +991,7 @@ document.getElementById('candidateForm').addEventListener('submit', function(e) 
     formData.append('_token', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
     
     fetch(url, {
-        method: method,
+        method: 'POST', // Toujours POST pour permettre l'envoi de fichiers
         headers: {
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
         },

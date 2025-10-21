@@ -7,142 +7,169 @@
 @endpush
 
 @section('content')
-<div class="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 py-8">
+<div class="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 py-4 sm:py-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <!-- En-tête -->
         <div class="mb-8">
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-3xl font-bold text-gray-900 flex items-center">
-                        <i class="fas fa-chart-line text-blue-600 mr-3"></i>
-                        Monitoring Temps Réel
+                    <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center">
+                        <i class="fas fa-chart-line text-blue-600 mr-2 sm:mr-3 text-lg sm:text-xl"></i>
+                        <span class="hidden sm:inline">Monitoring Temps Réel</span>
+                        <span class="sm:hidden">Monitoring</span>
                     </h1>
                     <p class="text-gray-600 mt-2">Surveillance en temps réel des comptages d'affluence</p>
                 </div>
-                <div class="flex gap-3">
+                <div class="flex flex-wrap gap-2 sm:gap-3">
                     <a href="{{ route('counting.index') }}" 
                        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
-                        <i class="fas fa-calculator mr-2"></i>Comptage
+                        <i class="fas fa-calculator mr-1 sm:mr-2"></i><span class="hidden sm:inline">Comptage</span>
                     </a>
                     <button onclick="exportData()" 
                             class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
-                        <i class="fas fa-download mr-2"></i>Exporter
+                        <i class="fas fa-download mr-1 sm:mr-2"></i><span class="hidden sm:inline">Exporter</span>
                     </button>
                     <button onclick="refreshData()" 
                             class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-all duration-200 flex items-center">
-                        <i class="fas fa-sync-alt mr-2"></i>Actualiser
+                        <i class="fas fa-sync-alt mr-1 sm:mr-2"></i><span class="hidden sm:inline">Actualiser</span>
                     </button>
                 </div>
             </div>
         </div>
 
+        <!-- Filtres et Recherche -->
+        <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 mb-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Recherche -->
+                <div class="lg:col-span-1">
+                    <label for="searchInput" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-search mr-1"></i>Rechercher
+                    </label>
+                    <input type="text" 
+                           id="searchInput" 
+                           placeholder="Nom du lieu de vote..."
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                           oninput="filterBySearch(this.value)">
+                </div>
+                
+                <!-- Filtre par Commune -->
+                <div>
+                    <label for="communeFilter" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-map-marker-alt mr-1"></i>Commune
+                    </label>
+                    <select id="communeFilter" 
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            onchange="filterByCommune(this.value)">
+                        <option value="">Toutes les communes</option>
+                        @foreach($communes as $commune)
+                            <option value="{{ $commune->id }}">{{ $commune->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                
+                <!-- Filtre par Sous-Préfecture -->
+                <div>
+                    <label for="sousPrefectureFilter" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-building mr-1"></i>Sous-Préfecture
+                    </label>
+                    <select id="sousPrefectureFilter" 
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            onchange="filterBySousPrefecture(this.value)">
+                        <option value="">Toutes les sous-préfectures</option>
+                        @foreach($sousPrefectures as $sousPrefecture)
+                            <option value="{{ $sousPrefecture->id }}">{{ $sousPrefecture->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                
+                <!-- Bouton Effacer Filtres -->
+                <div class="flex items-end">
+                    <button onclick="clearFilters()" 
+                            class="w-full px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-medium transition-all duration-200 flex items-center justify-center">
+                        <i class="fas fa-times mr-2"></i>Effacer Filtres
+                    </button>
+                </div>
+            </div>
+            </div>
+        </div>
+
         <!-- Statistiques générales -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+        <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 sm:p-6 mb-8">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Total Aujourd'hui</p>
-                        <p class="text-2xl font-bold text-blue-600" id="totalToday">{{ number_format($stats['total_today']) }}</p>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Total votants</p>
+                        <p class="text-lg sm:text-2xl font-bold text-blue-600" id="totalToday">{{ number_format($stats['total_today']) }}</p>
                     </div>
-                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-blue-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-calendar-day text-blue-600"></i>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Cette Heure</p>
-                        <p class="text-2xl font-bold text-green-600" id="totalCurrentHour">{{ number_format($stats['total_current_hour']) }}</p>
+                        <p class="text-lg sm:text-2xl font-bold text-green-600" id="totalCurrentHour">{{ now()->format('d/m/Y') }} {{ now()->format('H:i') }}</p>
                     </div>
-                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-green-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-clock text-green-600"></i>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Bureaux Total</p>
-                        <p class="text-2xl font-bold text-purple-600">{{ number_format($stats['total_offices']) }}</p>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Bureaux Total</p>
+                        <p class="text-lg sm:text-2xl font-bold text-purple-600">{{ number_format($stats['total_offices']) }}</p>
                     </div>
-                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-purple-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-building text-purple-600"></i>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Superviseurs Actifs</p>
-                        <p class="text-2xl font-bold text-yellow-600">{{ number_format($stats['active_supervisors']) }}</p>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Superviseurs Actifs</p>
+                        <p class="text-lg sm:text-2xl font-bold text-yellow-600">{{ number_format($stats['active_supervisors']) }}</p>
                     </div>
-                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-users text-yellow-600"></i>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-600">Taux Participation</p>
-                        <p class="text-2xl font-bold text-orange-600">{{ $stats['participation_rate'] }}%</p>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Taux Participation</p>
+                        <p class="text-lg sm:text-2xl font-bold text-orange-600">{{ $stats['participation_rate'] }}%</p>
                     </div>
-                    <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-orange-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-percentage text-orange-600"></i>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Filtres temporels -->
-        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 mb-8">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                <i class="fas fa-filter text-blue-600 mr-2"></i>
-                Filtres Temporels
-            </h3>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Début</label>
-                    <input type="datetime-local" id="startTime" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Fin</label>
-                    <input type="datetime-local" id="endTime" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Région</label>
-                    <select id="regionFilter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <option value="">Toutes les régions</option>
-                        <!-- Options seront chargées dynamiquement -->
-                    </select>
-                </div>
-                <div class="flex items-end">
-                    <button onclick="applyFilters()" 
-                            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200">
-                        <i class="fas fa-search mr-2"></i>Filtrer
-                    </button>
-                </div>
-            </div>
-        </div>
+        
 
         <!-- Lieux de vote (cards temps réel) -->
-        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 mb-8">
+        <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100 mb-8">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-semibold text-gray-900 flex items-center">
                     <i class="fas fa-building text-blue-600 mr-2"></i>
                     Lieux de Vote (Temps Réel)
                 </h3>
                 <div class="flex items-center gap-3">
-                    <input type="text" id="searchPlace" placeholder="Rechercher un lieu..." class="w-64 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <input type="text" id="searchPlace" placeholder="Rechercher un lieu..." class="w-64 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" oninput="filterBySearch(this.value)">
                 </div>
             </div>
-            <div id="placesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div id="placesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                 <!-- cards générées en JS -->
             </div>
         </div>
@@ -156,20 +183,20 @@
                         <p class="text-xs text-gray-500" id="modalPlaceZone"></p>
                     </div>
                     <div class="flex items-center gap-3">
-                        <button onclick="refreshModalData()" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors duration-200 flex items-center">
+                        <button onclick="refreshModalData()" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs sm:text-sm font-medium transition-colors duration-200 flex items-center">
                             <i class="fas fa-sync-alt mr-2"></i>Recharger
                         </button>
                         <button onclick="closePlaceModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-lg"></i></button>
                     </div>
                 </div>
-                <div class="p-6">
+                <div class="p-4 sm:p-6">
                     <!-- Bureaux du lieu -->
                     <div class="mb-6">
                         <h4 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                             <i class="fas fa-building text-blue-600 mr-2"></i>
                             Bureaux de Vote
                         </h4>
-                        <div id="modalOffices" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div id="modalOffices" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                             <!-- cards bureaux générées dynamiquement -->
                         </div>
                     </div>
@@ -204,7 +231,7 @@
                         </div>
                         
                         <!-- Statistiques rapides -->
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 mb-4">
                             <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
                                 <div class="text-xs text-blue-600 font-medium">Total Votes</div>
                                 <div class="text-xl font-bold text-blue-700" id="chartTotalVotes">0</div>
@@ -224,13 +251,13 @@
                         </div>
                         
                         <!-- Graphique principal -->
-                        <div class="bg-gradient-to-br from-gray-50 to-blue-50 rounded-xl p-6 shadow-sm border border-gray-200" style="height: 500px;">
+                        <div class="bg-gradient-to-br from-gray-50 to-blue-50 rounded-xl p-4 sm:p-6 shadow-sm border border-gray-200" style="height: 500px;">
                             <canvas id="hourlyChart"></canvas>
                         </div>
                         
                         <!-- Contrôles du graphique -->
                         <div class="flex items-center justify-between mt-4 px-2">
-                            <div class="flex items-center gap-4">
+                            <div class="flex items-center gap-3 sm:gap-4">
                                 <button onclick="toggleChartType()" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors">
                                     <i class="fas fa-chart-area" id="chartTypeIcon"></i>
                                     <span id="chartTypeText">Zone</span>
@@ -258,12 +285,12 @@
         </div>
 
         <!-- Sessions actives -->
-        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 mb-8">
+        <div class="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100 mb-8">
             <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                 <i class="fas fa-play-circle text-green-600 mr-2"></i>
                 Sessions Actives
             </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 sm:gap-4">
                 @forelse($activeSessions as $session)
                 <div class="bg-green-50 border border-green-200 rounded-lg p-4">
                     <div class="flex items-center justify-between mb-2">
@@ -333,7 +360,7 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                 {{ $count->countedBy->name }}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            <td class="px-6 py-4 whitespace-nowrap text-xs sm:text-sm font-medium text-gray-900">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                                     +{{ $count->count_value }}
                                 </span>
@@ -357,6 +384,85 @@
 
 @push('scripts')
 <script>
+// Variables globales pour sauvegarder l'état des filtres
+window.realtimeFilters = {
+    search: '',
+    commune: '',
+    sousPrefecture: ''
+};
+
+// Fonction pour appliquer les filtres sauvegardés
+function applyCurrentFilters() {
+    const cards = document.querySelectorAll('.place-card');
+    cards.forEach(card => {
+        let shouldShow = true;
+        
+        // Filtre par recherche
+        if (window.realtimeFilters.search) {
+            const placeName = card.querySelector('.place-name')?.textContent.toLowerCase() || '';
+            if (!placeName.includes(window.realtimeFilters.search.toLowerCase())) {
+                shouldShow = false;
+            }
+        }
+        
+        // Filtre par commune
+        if (window.realtimeFilters.commune) {
+            const cardCommuneId = card.getAttribute('data-commune-id');
+            if (cardCommuneId !== window.realtimeFilters.commune) {
+                shouldShow = false;
+            }
+        }
+        
+        // Filtre par sous-préfecture
+        if (window.realtimeFilters.sousPrefecture) {
+            const cardSousPrefectureId = card.getAttribute('data-sous-prefecture-id');
+            if (cardSousPrefectureId !== window.realtimeFilters.sousPrefecture) {
+                shouldShow = false;
+            }
+        }
+        
+        card.style.display = shouldShow ? 'block' : 'none';
+    });
+}
+
+// Fonctions de filtrage pour les lieux de vote (scope global)
+function filterBySearch(searchTerm) {
+    window.realtimeFilters.search = searchTerm;
+    applyCurrentFilters();
+}
+
+function filterByCommune(communeId) {
+    window.realtimeFilters.commune = communeId;
+    window.realtimeFilters.sousPrefecture = ''; // Réinitialiser l'autre filtre
+    document.getElementById('sousPrefectureFilter').value = '';
+    applyCurrentFilters();
+}
+
+function filterBySousPrefecture(sousPrefectureId) {
+    window.realtimeFilters.sousPrefecture = sousPrefectureId;
+    window.realtimeFilters.commune = ''; // Réinitialiser l'autre filtre
+    document.getElementById('communeFilter').value = '';
+    applyCurrentFilters();
+}
+
+function clearFilters() {
+    // Réinitialiser tous les filtres
+    window.realtimeFilters = { search: '', commune: '', sousPrefecture: '' };
+    document.getElementById('searchInput').value = '';
+    document.getElementById('communeFilter').value = '';
+    document.getElementById('sousPrefectureFilter').value = '';
+    
+    // Réinitialiser aussi la zone de recherche existante
+    const searchPlace = document.getElementById('searchPlace');
+    if (searchPlace) searchPlace.value = '';
+    
+    // Afficher toutes les cartes
+    const cards = document.querySelectorAll('.place-card');
+    cards.forEach(card => {
+        card.style.display = 'block';
+    });
+}
+
 (function() {
     // Chargement et polling des lieux (cards)
     const grid = document.getElementById('placesGrid');
@@ -365,22 +471,35 @@
 
     function loadPlaces() {
         const params = new URLSearchParams();
-        const startTime = document.getElementById('startTime').value;
-        const endTime = document.getElementById('endTime').value;
-        const region = document.getElementById('regionFilter').value;
-        const search = searchInput.value.trim();
+        
+        // Vérifier si les éléments existent avant d'accéder à leur valeur
+        const startTimeEl = document.getElementById('startTime');
+        const endTimeEl = document.getElementById('endTime');
+        const regionEl = document.getElementById('regionFilter');
+        
+        const startTime = startTimeEl ? startTimeEl.value : null;
+        const endTime = endTimeEl ? endTimeEl.value : null;
+        const region = regionEl ? regionEl.value : null;
+        // Ne plus utiliser la recherche côté serveur, on fait le filtrage côté client
+        
         if (startTime) params.set('start_time', startTime);
         if (endTime) params.set('end_time', endTime);
         if (region) params.set('region_id', region);
-        if (search) params.set('search', search);
 
         fetch(`/realtime/api/places?${params.toString()}`)
             .then(r => r.json())
-            .then(data => renderPlaces(data.items || []))
+            .then(data => {
+                renderPlaces(data.items || []);
+                // Réappliquer les filtres après le rendu
+                setTimeout(() => applyCurrentFilters(), 100);
+            })
             .catch(() => {});
     }
 
     function renderPlaces(items) {
+        if (!grid) {
+            return;
+        }
         grid.innerHTML = '';
         if (!items.length) {
             grid.innerHTML = '<div class="col-span-full text-center py-8 text-gray-500">Aucun lieu trouvé</div>';
@@ -389,11 +508,13 @@
         items.forEach(item => {
             const active = item.last_count_at ? (new Date() - new Date(item.last_count_at)) < 5*60*1000 : false;
             const card = document.createElement('div');
-            card.className = 'rounded-lg border ' + (active ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50') + ' p-4 hover:shadow-md transition-shadow';
+            card.className = 'place-card rounded-lg border ' + (active ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50') + ' p-4 hover:shadow-md transition-shadow';
+            card.setAttribute('data-commune-id', item.commune_id || '');
+            card.setAttribute('data-sous-prefecture-id', item.sous_prefecture_id || '');
             card.innerHTML = `
                 <div class="flex items-start justify-between">
                     <div>
-                        <h4 class="text-base font-semibold text-gray-900">${item.name}</h4>
+                        <h4 class="place-name text-base font-semibold text-gray-900">${item.name}</h4>
                         <p class="text-xs text-gray-600">
                             ${item.type === 'commune' ? 'Commune' : 'Sous-Préfecture'}: ${item.commune || item.sous_prefecture} · ${item.department} · ${item.region}
                         </p>
@@ -405,7 +526,7 @@
                 <div class="mt-4 flex items-end justify-between">
                     <div>
                         <p class="text-sm text-gray-600">Participation</p>
-                        <p class="text-2xl font-bold text-blue-700">${(item.total || 0).toLocaleString('fr-FR')}</p>
+                        <p class="text-lg sm:text-2xl font-bold text-blue-700">${(item.total || 0).toLocaleString('fr-FR')}</p>
                         <p class="text-lg font-semibold ${item.population && item.population > 0 && item.total ? 'text-green-600' : 'text-gray-400'}">${item.population && item.population > 0 ? ((item.total / item.population) * 100).toFixed(1) + '%' : '—'}</p>
                         <p class="text-xs text-gray-500">/ ${(item.population || 0).toLocaleString('fr-FR')} électeurs</p>
                     </div>
@@ -434,9 +555,11 @@
     }
 
     // Événements
-    searchInput.addEventListener('input', () => {
-        loadPlaces();
-    });
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            loadPlaces();
+        });
+    }
 
     // Démarrage
     startPolling();
@@ -453,8 +576,13 @@
     window.openPlaceModal = async function(placeId) {
         currentModalPlaceId = placeId;
         const params = new URLSearchParams();
-        const startTime = document.getElementById('startTime').value;
-        const endTime = document.getElementById('endTime').value;
+        
+        // Vérifier si les éléments existent avant d'accéder à leur valeur
+        const startTimeEl = document.getElementById('startTime');
+        const endTimeEl = document.getElementById('endTime');
+        const startTime = startTimeEl ? startTimeEl.value : null;
+        const endTime = endTimeEl ? endTimeEl.value : null;
+        
         if (startTime) params.set('start_time', startTime);
         if (endTime) params.set('end_time', endTime);
         
@@ -482,7 +610,7 @@
                         <div class="flex items-end justify-between">
                             <div>
                                 <p class="text-xs text-gray-600">Total votes</p>
-                                <p class="text-2xl font-bold text-blue-600">${(office.total || 0).toLocaleString('fr-FR')}</p>
+                                <p class="text-lg sm:text-2xl font-bold text-blue-600">${(office.total || 0).toLocaleString('fr-FR')}</p>
                             </div>
                             <div class="text-right">
                                 <p class="text-xs text-gray-500">${office.last_count_at ? new Date(office.last_count_at).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) : 'Aucun'}</p>
@@ -508,9 +636,12 @@
         try {
             // Construire les paramètres selon les filtres
             const params = new URLSearchParams();
-            const timeFilter = document.getElementById('chartTimeFilter').value;
-            const startTime = document.getElementById('startTime').value;
-            const endTime = document.getElementById('endTime').value;
+            const timeFilterEl = document.getElementById('chartTimeFilter');
+            const startTimeEl = document.getElementById('startTime');
+            const endTimeEl = document.getElementById('endTime');
+            const timeFilter = timeFilterEl ? timeFilterEl.value : 'today';
+            const startTime = startTimeEl ? startTimeEl.value : null;
+            const endTime = endTimeEl ? endTimeEl.value : null;
             
             // Appliquer le filtre de temps
             if (timeFilter === 'custom' && startTime && endTime) {
@@ -787,8 +918,8 @@
         const modal = document.createElement('div');
         modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
         modal.innerHTML = `
-            <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4">
-                <h3 class="text-lg font-bold text-gray-900 mb-4">Détails du Point</h3>
+            <div class="bg-white rounded-xl p-4 sm:p-6 max-w-md w-full mx-4">
+                <h3 class="text-sm sm:text-lg font-bold text-gray-900 mb-4">Détails du Point</h3>
                 <div class="space-y-3">
                     <div class="flex justify-between">
                         <span class="text-gray-600">Heure:</span>
@@ -840,8 +971,10 @@
         try {
             // Recharger les données des bureaux
             const params = new URLSearchParams();
-            const startTime = document.getElementById('startTime').value;
-            const endTime = document.getElementById('endTime').value;
+            const startTimeEl = document.getElementById('startTime');
+            const endTimeEl = document.getElementById('endTime');
+            const startTime = startTimeEl ? startTimeEl.value : null;
+            const endTime = endTimeEl ? endTimeEl.value : null;
             if (startTime) params.set('start_time', startTime);
             if (endTime) params.set('end_time', endTime);
             
@@ -865,7 +998,7 @@
                         <div class="flex items-end justify-between">
                             <div>
                                 <p class="text-xs text-gray-600">Total votes</p>
-                                <p class="text-2xl font-bold text-blue-600">${(office.total || 0).toLocaleString('fr-FR')}</p>
+                                <p class="text-lg sm:text-2xl font-bold text-blue-600">${(office.total || 0).toLocaleString('fr-FR')}</p>
                             </div>
                             <div class="text-right">
                                 <p class="text-xs text-gray-500">${office.last_count_at ? new Date(office.last_count_at).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) : 'Aucun'}</p>
@@ -1037,9 +1170,12 @@
 
     // Fonction pour appliquer les filtres
     window.applyFilters = function() {
-        const startTime = document.getElementById('startTime').value;
-        const endTime = document.getElementById('endTime').value;
-        const region = document.getElementById('regionFilter').value;
+        const startTimeEl = document.getElementById('startTime');
+        const endTimeEl = document.getElementById('endTime');
+        const regionEl = document.getElementById('regionFilter');
+        const startTime = startTimeEl ? startTimeEl.value : null;
+        const endTime = endTimeEl ? endTimeEl.value : null;
+        const region = regionEl ? regionEl.value : null;
 
         const params = new URLSearchParams();
         if (startTime) params.set('start_time', startTime);
@@ -1082,7 +1218,7 @@
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         ${count.counted_by.name}
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    <td class="px-6 py-4 whitespace-nowrap text-xs sm:text-sm font-medium text-gray-900">
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                             +${count.count_value}
                         </span>
@@ -1102,11 +1238,15 @@
         }
     }
 
+
     // Fonction pour exporter les données
     window.exportData = function() {
-        const startTime = document.getElementById('startTime').value;
-        const endTime = document.getElementById('endTime').value;
-        const region = document.getElementById('regionFilter').value;
+        const startTimeEl = document.getElementById('startTime');
+        const endTimeEl = document.getElementById('endTime');
+        const regionEl = document.getElementById('regionFilter');
+        const startTime = startTimeEl ? startTimeEl.value : null;
+        const endTime = endTimeEl ? endTimeEl.value : null;
+        const region = regionEl ? regionEl.value : null;
 
         const params = new URLSearchParams();
         if (startTime) params.set('start_time', startTime);

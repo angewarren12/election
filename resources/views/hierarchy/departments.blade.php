@@ -1,7 +1,6 @@
 @extends('layouts.dashboard-v2')
 
 @section('title', 'Gestion des Départements - Election CI')
-@section('page-title', 'Gestion des Départements')
 
 @section('content')
 <div class="container mx-auto px-4 py-6">

@@ -223,6 +223,20 @@ class User extends Authenticatable
     }
 
     /**
+     * Get all assigned sous-prefectures across all elections
+     */
+    public function getAllAssignedSousPrefectures()
+    {
+        return $this->geographicAssignments()
+            ->where('is_active', true)
+            ->whereNotNull('sous_prefecture_id')
+            ->with('sousPrefecture')
+            ->get()
+            ->pluck('sousPrefecture')
+            ->unique('id');
+    }
+
+    /**
      * Get assigned voting places for an election
      */
     public function getAssignedVotingPlaces($electionId)
@@ -245,6 +259,19 @@ class User extends Authenticatable
                 ->with('votingPlace')
                 ->get()
                 ->pluck('votingPlace');
+        } elseif ($primaryRole === 'voting_office_supervisor') {
+            // Superviseur de bureau de vote : lieux des bureaux assignés
+            $assignedVotingOffices = $this->geographicAssignments()
+                ->where('election_id', $electionId)
+                ->where('is_active', true)
+                ->whereNotNull('voting_office_id')
+                ->with('votingOffice.votingPlace')
+                ->get()
+                ->pluck('votingOffice.votingPlace')
+                ->filter()
+                ->unique('id');
+            
+            return $assignedVotingOffices;
         } elseif ($primaryRole === 'commune_supervisor') {
             // Superviseur communal : tous les lieux de vote de la commune assignée
             $communeIds = $this->geographicAssignments()
@@ -324,6 +351,15 @@ class User extends Authenticatable
             return VotingOffice::whereIn('voting_place_id', $assignedVotingPlaces)
                 ->with('votingPlace')
                 ->get();
+        } elseif ($primaryRole === 'voting_office_supervisor') {
+            // Superviseur de bureau de vote : bureaux directement assignés
+            return $this->geographicAssignments()
+                ->where('election_id', $electionId)
+                ->where('is_active', true)
+                ->whereNotNull('voting_office_id')
+                ->with('votingOffice.votingPlace')
+                ->get()
+                ->pluck('votingOffice');
         } elseif ($primaryRole === 'commune_supervisor') {
             // Superviseur communal : TOUS les bureaux de vote de la commune
             $communeIds = $this->geographicAssignments()
@@ -499,25 +535,33 @@ class User extends Authenticatable
         $geoAssignment = $this->geographicAssignments()
             ->where('election_id', $election->id)
             ->where('is_active', true)
-            ->with(['region', 'department', 'commune', 'votingPlace', 'votingOffice'])
+            ->with(['region', 'department', 'sousPrefecture', 'commune', 'votingPlace', 'votingOffice'])
             ->first();
 
         if (!$geoAssignment) {
             return 'Zone non définie';
         }
 
-        // Retourner le nom de la zone selon le rôle
+        // Retourner le nom de la zone selon le rôle avec plus de précision
         switch ($primaryRole) {
             case 'region_supervisor':
-                return $geoAssignment->region ? $geoAssignment->region->name : 'Région non définie';
+                $regionName = $geoAssignment->region ? $geoAssignment->region->name : 'Région non définie';
+                return "Région {$regionName}";
             case 'department_supervisor':
-                return $geoAssignment->department ? $geoAssignment->department->name : 'Département non défini';
+                $departmentName = $geoAssignment->department ? $geoAssignment->department->name : 'Département non défini';
+                return "Département {$departmentName}";
+            case 'sous_prefecture_supervisor':
+                $sousPrefectureName = $geoAssignment->sousPrefecture ? $geoAssignment->sousPrefecture->name : 'Sous-préfecture non définie';
+                return "Sous-préfecture {$sousPrefectureName}";
             case 'commune_supervisor':
-                return $geoAssignment->commune ? $geoAssignment->commune->name : 'Commune non définie';
+                $communeName = $geoAssignment->commune ? $geoAssignment->commune->name : 'Commune non définie';
+                return "Commune {$communeName}";
             case 'voting_place_supervisor':
-                return $geoAssignment->votingPlace ? $geoAssignment->votingPlace->name : 'Lieu de vote non défini';
+                $votingPlaceName = $geoAssignment->votingPlace ? $geoAssignment->votingPlace->name : 'Lieu de vote non défini';
+                return "Lieu de vote {$votingPlaceName}";
             case 'voting_office_supervisor':
-                return $geoAssignment->votingOffice ? $geoAssignment->votingOffice->name : 'Bureau de vote non défini';
+                $votingOfficeName = $geoAssignment->votingOffice ? $geoAssignment->votingOffice->name : 'Bureau de vote non défini';
+                return "Bureau de vote {$votingOfficeName}";
             default:
                 return 'Zone non définie';
         }
@@ -712,6 +756,266 @@ class User extends Authenticatable
         }
 
         return $zoneInfo;
+    }
+
+    /**
+     * Get assigned elections for the user
+     */
+    public function assignedElections()
+    {
+        return $this->geographicAssignments()
+                   ->where('is_active', true)
+                   ->with('election')
+                   ->get()
+                   ->pluck('election')
+                   ->unique('id');
+    }
+
+    /**
+     * Get assigned voting places for the user
+     */
+    public function assignedVotingPlaces()
+    {
+        $assignments = $this->geographicAssignments()->where('is_active', true)->get();
+        $votingPlaces = collect();
+
+        foreach ($assignments as $assignment) {
+            $election = $assignment->election;
+            if ($election) {
+                $places = $this->getAssignedVotingPlaces($election->id);
+                // Ajouter l'élection à chaque lieu de vote pour les liens
+                $places->each(function($place) use ($election) {
+                    $place->election = $election;
+                });
+                $votingPlaces = $votingPlaces->merge($places);
+            }
+        }
+
+        return $votingPlaces->unique('id');
+    }
+
+    /**
+     * Get assigned voting offices for the user
+     */
+    public function assignedVotingOffices()
+    {
+        $assignments = $this->geographicAssignments()->where('is_active', true)->get();
+        $votingOffices = collect();
+
+        foreach ($assignments as $assignment) {
+            $election = $assignment->election;
+            if ($election) {
+                $votingOffices = $votingOffices->merge($this->getAssignedVotingOffices($election->id));
+            }
+        }
+
+        return $votingOffices->unique('id');
+    }
+
+    /**
+     * Récupérer tous les départements assignés à l'utilisateur (toutes élections)
+     */
+    public function getAllAssignedDepartments()
+    {
+        $assignments = $this->geographicAssignments()->where('is_active', true)->get();
+        $departments = collect();
+
+        foreach ($assignments as $assignment) {
+            $election = $assignment->election;
+            if ($election) {
+                $departments = $departments->merge($this->getAssignedDepartments($election->id));
+            }
+        }
+
+        return $departments->unique('id');
+    }
+
+    /**
+     * Récupérer toutes les communes assignées à l'utilisateur (toutes élections)
+     */
+    public function getAllAssignedCommunes()
+    {
+        $assignments = $this->geographicAssignments()->where('is_active', true)->get();
+        $communes = collect();
+
+        foreach ($assignments as $assignment) {
+            $election = $assignment->election;
+            if ($election) {
+                $communes = $communes->merge($this->getAssignedCommunes($election->id));
+            }
+        }
+
+        return $communes->unique('id');
+    }
+
+    /**
+     * Get all communes assigned to sous-prefectures under this user's supervision
+     */
+    public function getCommunesUnderSousPrefectureSupervision()
+    {
+        $sousPrefectureIds = $this->getAllAssignedSousPrefectures()->pluck('id');
+        
+        if ($sousPrefectureIds->isEmpty()) {
+            return collect();
+        }
+        
+        return Commune::whereIn('sous_prefecture_id', $sousPrefectureIds)
+            ->with(['sousPrefecture', 'department'])
+            ->get();
+    }
+
+    /**
+     * Get the names of assigned geographic areas for display
+     */
+    public function getAssignedAreaNames()
+    {
+        $assignments = $this->geographicAssignments()
+            ->where('is_active', true)
+            ->with(['region', 'department', 'sousPrefecture', 'commune', 'votingPlace', 'votingOffice'])
+            ->get();
+
+        $names = collect();
+
+        foreach ($assignments as $assignment) {
+            if ($assignment->region_id && $assignment->region) {
+                $names->push($assignment->region->name);
+            }
+            if ($assignment->department_id && $assignment->department) {
+                $names->push($assignment->department->name);
+            }
+            if ($assignment->sous_prefecture_id && $assignment->sousPrefecture) {
+                $names->push($assignment->sousPrefecture->name);
+            }
+            if ($assignment->commune_id && $assignment->commune) {
+                $names->push($assignment->commune->name);
+            }
+            if ($assignment->voting_place_id && $assignment->votingPlace) {
+                $names->push($assignment->votingPlace->name);
+            }
+            if ($assignment->voting_office_id && $assignment->votingOffice) {
+                $names->push($assignment->votingOffice->name);
+            }
+        }
+
+        return $names->unique()->implode(', ');
+    }
+
+    /**
+     * Get the primary assigned area name for display
+     */
+    public function getPrimaryAssignedAreaName()
+    {
+        $assignment = $this->geographicAssignments()
+            ->where('is_active', true)
+            ->with(['region', 'department', 'sousPrefecture', 'commune', 'votingPlace', 'votingOffice'])
+            ->first();
+
+        if (!$assignment) {
+            return null;
+        }
+
+        // Priorité selon le niveau hiérarchique (du plus spécifique au plus général)
+        if ($assignment->voting_office_id && $assignment->votingOffice) {
+            return $assignment->votingOffice->name;
+        }
+        if ($assignment->voting_place_id && $assignment->votingPlace) {
+            return $assignment->votingPlace->name;
+        }
+        if ($assignment->commune_id && $assignment->commune) {
+            return $assignment->commune->name;
+        }
+        if ($assignment->sous_prefecture_id && $assignment->sousPrefecture) {
+            return $assignment->sousPrefecture->name;
+        }
+        if ($assignment->department_id && $assignment->department) {
+            return $assignment->department->name;
+        }
+        if ($assignment->region_id && $assignment->region) {
+            return $assignment->region->name;
+        }
+
+        return null;
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut créer des lieux de vote
+     */
+    public function canCreateVotingPlaces($election = null)
+    {
+        // Seuls les admins peuvent créer des lieux de vote
+        return $this->isAdmin();
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut créer des bureaux de vote
+     */
+    public function canCreateVotingOffices($election = null)
+    {
+        // Seuls les admins peuvent créer des bureaux de vote
+        return $this->isAdmin();
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut créer des candidats
+     */
+    public function canCreateCandidates($election = null)
+    {
+        // Seuls les admins peuvent créer des candidats
+        return $this->isAdmin();
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut modifier des lieux de vote
+     */
+    public function canEditVotingPlaces($election = null)
+    {
+        // Seuls les admins peuvent modifier des lieux de vote
+        return $this->isAdmin();
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut modifier des bureaux de vote
+     */
+    public function canEditVotingOffices($election = null)
+    {
+        // Seuls les admins peuvent modifier des bureaux de vote
+        return $this->isAdmin();
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut modifier des candidats
+     */
+    public function canEditCandidates($election = null)
+    {
+        // Seuls les admins peuvent modifier des candidats
+        return $this->isAdmin();
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut supprimer des lieux de vote
+     */
+    public function canDeleteVotingPlaces($election = null)
+    {
+        // Seuls les admins peuvent supprimer des lieux de vote
+        return $this->isAdmin();
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut supprimer des bureaux de vote
+     */
+    public function canDeleteVotingOffices($election = null)
+    {
+        // Seuls les admins peuvent supprimer des bureaux de vote
+        return $this->isAdmin();
+    }
+
+    /**
+     * Vérifier si l'utilisateur peut supprimer des candidats
+     */
+    public function canDeleteCandidates($election = null)
+    {
+        // Seuls les admins peuvent supprimer des candidats
+        return $this->isAdmin();
     }
 
     /**

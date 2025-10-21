@@ -1,14 +1,13 @@
 @extends('layouts.dashboard-v2')
 
 @section('title', 'Gestion des Élections - Election CI')
-@section('page-title', 'Gestion des Élections')
 
 @section('content')
 <div class="space-y-6">
     <!-- Header Section -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-3xl font-bold text-gray-900">Gestion des Élections</h1>
+            <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Gestion des Élections</h1>
             <p class="mt-2 text-gray-600">Administration des élections et configuration des lieux de vote</p>
         </div>
         @if(auth()->user()->isAdmin())
@@ -23,9 +22,9 @@
 
     <!-- Elections Grid -->
     @if($elections->count() > 0)
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         @foreach($elections as $election)
-        <div class="metro-card rounded-2xl p-6 card-hover" x-data="{ showActions: false }">
+        <div class="metro-card rounded-2xl p-4 sm:p-6 card-hover" x-data="{ showActions: false }">
             <!-- Election Header -->
             <div class="flex items-start justify-between mb-4">
                 <div class="flex-1">

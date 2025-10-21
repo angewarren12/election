@@ -13,7 +13,7 @@ use Carbon\Carbon;
 class RealtimeController extends Controller
 {
     /**
-     * API: Agrégats par lieu de vote (temps réel)
+     * API: Agregats par lieu de vote (temps reel)
      */
     public function places(Request $request)
     {
@@ -106,21 +106,35 @@ class RealtimeController extends Controller
             $totalPopulation = $place->votingOffices->sum('registered_voters');
             
             // Déterminer les informations géographiques selon le type
-            if ($place->commune_id) {
+            if ($place->commune_id && $place->commune) {
                 $geoInfo = [
                     'commune' => $place->commune->name,
+                    'commune_id' => $place->commune_id,
                     'sous_prefecture' => null,
-                    'department' => $place->commune->department->name,
-                    'region' => $place->commune->department->region->name,
+                    'sous_prefecture_id' => null,
+                    'department' => $place->commune->department->name ?? 'Non défini',
+                    'region' => $place->commune->department->region->name ?? 'Non défini',
                     'type' => 'commune'
+                ];
+            } elseif ($place->sous_prefecture_id && $place->sousPrefecture) {
+                $geoInfo = [
+                    'commune' => null,
+                    'commune_id' => null,
+                    'sous_prefecture' => $place->sousPrefecture->name,
+                    'sous_prefecture_id' => $place->sous_prefecture_id,
+                    'department' => $place->sousPrefecture->department->name ?? 'Non défini',
+                    'region' => $place->sousPrefecture->department->region->name ?? 'Non défini',
+                    'type' => 'sous-prefecture'
                 ];
             } else {
                 $geoInfo = [
                     'commune' => null,
-                    'sous_prefecture' => $place->sousPrefecture->name,
-                    'department' => $place->sousPrefecture->department->name,
-                    'region' => $place->sousPrefecture->department->region->name,
-                    'type' => 'sous-prefecture'
+                    'commune_id' => null,
+                    'sous_prefecture' => null,
+                    'sous_prefecture_id' => null,
+                    'department' => 'Non défini',
+                    'region' => 'Non défini',
+                    'type' => 'inconnu'
                 ];
             }
             
@@ -171,13 +185,19 @@ class RealtimeController extends Controller
             ->orderBy('start_time', 'desc')
             ->get();
 
+        // Récupérer les communes et sous-préfectures pour les filtres
+        $communes = \App\Models\Commune::with('department.region')->orderBy('name')->get();
+        $sousPrefectures = \App\Models\SousPrefecture::with('department.region')->orderBy('name')->get();
+
         return view('realtime.index', compact(
             'election', 
             'stats', 
             'hourlyData', 
             'regionalData', 
             'recentCounts', 
-            'activeSessions'
+            'activeSessions',
+            'communes',
+            'sousPrefectures'
         ));
     }
 
@@ -317,10 +337,26 @@ class RealtimeController extends Controller
         $regionalStats = VotingCount::whereHas('votingOffice.votingPlace', function($q) use ($election) {
             $q->where('election_id', $election->id);
         })
-        ->with('votingOffice.votingPlace.commune.department.region')
+        ->with([
+            'votingOffice.votingPlace.commune.department.region',
+            'votingOffice.votingPlace.sousPrefecture.department.region'
+        ])
         ->get()
         ->groupBy(function($count) {
-            return $count->votingOffice->votingPlace->commune->department->region->name;
+            $place = $count->votingOffice->votingPlace;
+            
+            // Gérer les communes
+            if ($place->commune_id && $place->commune && $place->commune->department && $place->commune->department->region) {
+                return $place->commune->department->region->name;
+            }
+            
+            // Gérer les sous-préfectures
+            if ($place->sous_prefecture_id && $place->sousPrefecture && $place->sousPrefecture->department && $place->sousPrefecture->department->region) {
+                return $place->sousPrefecture->department->region->name;
+            }
+            
+            // Valeur par défaut si aucune relation n'est trouvée
+            return 'Non défini';
         })
         ->map(function($group) {
             return $group->sum('count_value');
@@ -343,6 +379,7 @@ class RealtimeController extends Controller
         })
         ->with([
             'votingOffice.votingPlace.commune.department.region',
+            'votingOffice.votingPlace.sousPrefecture.department.region',
             'countedBy'
         ])
         ->orderBy('counted_at', 'desc')
@@ -392,21 +429,29 @@ class RealtimeController extends Controller
         }
 
         // Déterminer les informations géographiques selon le type
-        if ($place->commune_id) {
+        if ($place->commune_id && $place->commune) {
             $geoInfo = [
                 'commune' => $place->commune->name,
                 'sous_prefecture' => null,
-                'department' => $place->commune->department->name,
-                'region' => $place->commune->department->region->name,
+                'department' => $place->commune->department->name ?? 'Non défini',
+                'region' => $place->commune->department->region->name ?? 'Non défini',
                 'type' => 'commune'
+            ];
+        } elseif ($place->sous_prefecture_id && $place->sousPrefecture) {
+            $geoInfo = [
+                'commune' => null,
+                'sous_prefecture' => $place->sousPrefecture->name,
+                'department' => $place->sousPrefecture->department->name ?? 'Non défini',
+                'region' => $place->sousPrefecture->department->region->name ?? 'Non défini',
+                'type' => 'sous-prefecture'
             ];
         } else {
             $geoInfo = [
                 'commune' => null,
-                'sous_prefecture' => $place->sousPrefecture->name,
-                'department' => $place->sousPrefecture->department->name,
-                'region' => $place->sousPrefecture->department->region->name,
-                'type' => 'sous-prefecture'
+                'sous_prefecture' => null,
+                'department' => 'Non défini',
+                'region' => 'Non défini',
+                'type' => 'inconnu'
             ];
         }
 
@@ -567,13 +612,13 @@ class RealtimeController extends Controller
     }
 
     /**
-     * Exporter les données en CSV
+     * Exporter les donnees en CSV
      */
     public function export(Request $request)
     {
         $election = Election::where('is_active', true)->first();
         if (!$election) {
-            return response()->json(['error' => 'Aucune élection active'], 404);
+            return response()->json(['error' => 'Aucune election active'], 404);
         }
 
         $startTime = $request->get('start_time');
@@ -596,17 +641,22 @@ class RealtimeController extends Controller
         $counts = $query->orderBy('counted_at', 'desc')->get();
 
         $csvData = [];
-        $csvData[] = ['Date', 'Heure', 'Bureau de Vote', 'Lieu de Vote', 'Commune', 'Département', 'Région', 'Compté par', 'Valeur'];
+        $csvData[] = ['Date', 'Heure', 'Bureau de Vote', 'Lieu de Vote', 'Commune', 'Departement', 'Region', 'Compte par', 'Valeur'];
 
         foreach ($counts as $count) {
+            $place = $count->votingOffice->votingPlace;
+            $communeName = $place->commune ? $place->commune->name : 'Non defini';
+            $departmentName = $place->commune && $place->commune->department ? $place->commune->department->name : 'Non defini';
+            $regionName = $place->commune && $place->commune->department && $place->commune->department->region ? $place->commune->department->region->name : 'Non defini';
+            
             $csvData[] = [
                 $count->counted_at->format('d/m/Y'),
                 $count->counted_at->format('H:i:s'),
                 $count->votingOffice->name,
-                $count->votingOffice->votingPlace->name,
-                $count->votingOffice->votingPlace->commune->name,
-                $count->votingOffice->votingPlace->commune->department->name,
-                $count->votingOffice->votingPlace->commune->department->region->name,
+                $place->name,
+                $communeName,
+                $departmentName,
+                $regionName,
                 $count->countedBy->name,
                 $count->count_value
             ];

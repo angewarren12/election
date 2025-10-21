@@ -15,6 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\CheckUserRole::class,
             'redirect.role' => \App\Http\Middleware\RedirectByRole::class,
             'permission' => \App\Http\Middleware\CheckPermissions::class,
+            'results.entry.enabled' => \App\Http\Middleware\CheckResultsEntryEnabled::class,
+        ]);
+        
+        // Middleware de gestion de session
+        $middleware->web(append: [
+            \App\Http\Middleware\SessionActivity::class,
+            \App\Http\Middleware\CheckSessionExpiration::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
